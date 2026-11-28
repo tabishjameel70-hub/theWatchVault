@@ -12,8 +12,7 @@ export default defineConfig({
       // Whenever React asks for a URL starting with '/api'...
       '/api': {
         target: 'http://localhost:3000', // ...Vite will forward it to your Express backend
-        changeOrigin: true,
-        secure: false,
+        changeOrigin: true
       },
     },
   },
