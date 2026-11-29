@@ -1,7 +1,5 @@
 const mongoose = require('mongoose');
-
 const orderSchema = new mongoose.Schema({
-    // --- Customer Details ---
     name: { 
         type: String, 
         required: true 
@@ -14,8 +12,6 @@ const orderSchema = new mongoose.Schema({
         type: String, 
         required: true 
     },
-
-    // --- Shipping Information ---
     address: { 
         type: String, 
         required: true 
@@ -37,21 +33,15 @@ const orderSchema = new mongoose.Schema({
         type: String, 
         required: true 
     },
-
-    // --- Payment Information ---
     paymentMethod: { 
         type: String, 
         enum: ['COD', 'Bank'], // Restricts input to Cash on Delivery or Bank Transfer
         required: true 
     },
-
-    // --- Order Data (Highly Recommended) ---
-    // Links this order to the guest session or logged-in user
     sessionId: { 
         type: String, 
         required: true 
     },
-    // Saves exactly what watches they bought during checkout
     items: [{
         productId: { 
             type: mongoose.Schema.Types.ObjectId, 

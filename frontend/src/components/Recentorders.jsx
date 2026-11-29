@@ -10,6 +10,7 @@ const RecentOrders = () => {
   const [totalProducts, setTotalProducts] = useState(0);
   const [expandedRowId, setExpandedRowId] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const fetchOrders = async () => {
     try {
@@ -133,449 +134,759 @@ const RecentOrders = () => {
   const totalOrdersCount = orders.length;
 
   return (
-    <div className="flex h-screen w-full bg-[#FAFAFA] font-sans overflow-hidden">
-      {/* ================= SIDEBAR ================= */}
-      <aside className="hidden md:flex w-64 shrink-0 bg-[#1C2020] text-gray-300 flex-col justify-between min-h-screen shadow-xl">
+<div className="flex min-h-screen w-full flex-col bg-[#FAFAFA] font-sans md:flex-row">
+  {/* ================= MOBILE TOP BAR (< 768px) ================= */}
+  <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-800 bg-[#1C2020] px-4 py-3.5 text-white shadow-md md:hidden">
+    <div>
+      <h1 className="font-serif text-lg font-semibold leading-tight text-white">
+        The Watch Vault
+      </h1>
+      <p className="text-[9px] uppercase tracking-[0.22em] text-[#C49B66]">
+        Administration
+      </p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+      aria-label="Toggle navigation menu"
+      aria-expanded={isMobileMenuOpen}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 text-gray-200 transition-colors hover:bg-gray-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-[#C49B66]"
+    >
+      {isMobileMenuOpen ? (
+        <span className="text-lg font-bold" aria-hidden="true">✕</span>
+      ) : (
+        <span className="text-xl" aria-hidden="true">☰</span>
+      )}
+    </button>
+  </div>
+
+  {/* Mobile Backdrop Overlay */}
+  {isMobileMenuOpen && (
+    <div
+      onClick={() => setIsMobileMenuOpen(false)}
+      className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] transition-opacity md:hidden"
+      aria-hidden="true"
+    />
+  )}
+
+  {/* ================= SIDEBAR ================= */}
+  <aside
+    className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${
+      isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+    }`}
+  >
+    <div className="overflow-y-auto">
+      <div className="flex items-center justify-between border-b border-gray-700 p-5 lg:p-6">
         <div>
-          <div className="p-6 border-b border-gray-700">
-            <h1 className="text-xl font-serif font-semibold text-white">
-              The Watch Vault
-            </h1>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-[#C49B66]">
-              Administration
-            </p>
-          </div>
-
-          <nav className="mt-6 px-4 space-y-2">
-            <Link
-              to="/admin"
-              className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
-                location.pathname === '/admin'
-                  ? 'bg-[#C49B66] text-white'
-                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
-              }`}
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">📊</span>
-              <span className="text-sm font-medium">Dashboard</span>
-            </Link>
-
-            <Link
-              to="/admin/inventory"
-              className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
-                location.pathname === '/admin/inventory'
-                  ? 'bg-[#C49B66] text-white'
-                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
-              }`}
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">📦</span>
-              <span className="text-sm font-medium">Inventory</span>
-            </Link>
-
-            <Link
-              to="/admin/recent-orders"
-              className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
-                location.pathname === '/admin/recent-orders'
-                  ? 'bg-[#C49B66] text-white'
-                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
-              }`}
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">🧾</span>
-              <span className="text-sm font-medium">Recent Orders</span>
-            </Link>
-          </nav>
+          <h1 className="font-serif text-xl font-semibold text-white">
+            The Watch Vault
+          </h1>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-[#C49B66]">
+            Administration
+          </p>
         </div>
 
-        <div className="p-6">
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.removeItem('adminToken');
-              window.location.href = '/login';
-            }}
-            className="flex w-full items-center gap-3 text-sm text-gray-400 transition-colors hover:text-white"
+        <button
+          type="button"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-label="Close navigation menu"
+          className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white md:hidden"
+        >
+          ✕
+        </button>
+      </div>
+
+      <nav className="mt-5 space-y-1.5 px-3 lg:mt-6 lg:space-y-2 lg:px-4">
+        <Link
+          to="/admin"
+          onClick={() => setIsMobileMenuOpen(false)}
+          className={`flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
+            location.pathname === '/admin'
+              ? 'bg-[#C49B66] text-white'
+              : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+          }`}
+        >
+          <span className="w-5 text-center text-lg" aria-hidden="true">📊</span>
+          <span className="text-sm font-medium">Dashboard</span>
+        </Link>
+
+        <Link
+          to="/admin/inventory"
+          onClick={() => setIsMobileMenuOpen(false)}
+          className={`flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
+            location.pathname === '/admin/inventory'
+              ? 'bg-[#C49B66] text-white'
+              : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+          }`}
+        >
+          <span className="w-5 text-center text-lg" aria-hidden="true">📦</span>
+          <span className="text-sm font-medium">Inventory</span>
+        </Link>
+
+        <Link
+          to="/admin/recent-orders"
+          onClick={() => setIsMobileMenuOpen(false)}
+          className={`flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 transition-colors ${
+            location.pathname === '/admin/recent-orders'
+              ? 'bg-[#C49B66] text-white'
+              : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+          }`}
+        >
+          <span className="w-5 text-center text-lg" aria-hidden="true">🧾</span>
+          <span className="text-sm font-medium">Recent Orders</span>
+        </Link>
+      </nav>
+    </div>
+
+    <div className="border-t border-gray-800 p-5 lg:p-6">
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.removeItem('adminToken');
+          window.location.href = '/login';
+        }}
+        className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-sm text-gray-400 transition-colors hover:bg-gray-800/60 hover:text-white"
+      >
+        <span aria-hidden="true">↪</span>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  {/* ================= MAIN CONTENT ================= */}
+  <main className="min-w-0 flex-1 p-4 sm:p-6 md:p-8 lg:p-10">
+    <div className="mx-auto max-w-7xl space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+      {/* Top Header */}
+      <header className="mb-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#B08A58]">
+            The Watch Vault / Admin
+          </p>
+          <h2 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+            Recent Orders
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            Real-time orders fetched from your API.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 self-start rounded-full border border-slate-100 bg-white px-3 py-1.5 shadow-2xs sm:self-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+          <div className="text-left sm:text-right order-2 sm:order-1">
+            <p className="text-sm font-bold leading-tight text-slate-900">Admin</p>
+            <p className="text-xs text-slate-500">Store administrator</p>
+          </div>
+          <div className="order-1 sm:order-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#C49B66]/30 bg-[#C49B66]/20 font-serif text-base font-bold text-[#C49B66] sm:h-10 sm:w-10 sm:text-lg">
+            A
+          </div>
+        </div>
+      </header>
+
+      {/* Stats Cards: 1 col (mobile), 2+1 balanced grid (sm/tablet), 3 cols (laptop+) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Total Revenue
+          </p>
+          <h4 className="mt-2 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+            PKR {totalRevenue.toLocaleString()}
+          </h4>
+          <p className="mt-1 text-xs text-slate-400">All time earnings</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Total Orders
+          </p>
+          <h4 className="mt-2 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+            {totalOrdersCount}
+          </h4>
+          <p className="mt-1 text-xs text-slate-400">Completed &amp; pending</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:col-span-2 sm:p-6 lg:col-span-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Total Products
+          </p>
+          <h4 className="mt-2 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
+            {totalProducts}
+          </h4>
+          <p className="mt-1 text-xs text-slate-400">Active inventory</p>
+        </div>
+      </div>
+
+      {/* Recent Orders Section */}
+      <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
+          <h3 className="font-serif text-lg font-bold text-slate-900">
+            Order History
+          </h3>
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+              orders.length > 0
+                ? 'bg-emerald-50 text-emerald-600'
+                : 'bg-slate-100 text-slate-500'
+            }`}
           >
-            <span aria-hidden="true">↪</span>
-            <span>Logout</span>
-          </button>
+            {orders.length > 0 ? `${orders.length} Live Orders` : 'No data'}
+          </span>
         </div>
-      </aside>
 
-      {/* ================= MAIN CONTENT ================= */}
-      <main className="flex-1 overflow-y-auto p-6 sm:p-10">
-        <div className="mx-auto max-w-7xl space-y-8 animate-in fade-in duration-300">
-          {/* Top Header */}
-          <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#B08A58]">
-                The Watch Vault / Admin
-              </p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-slate-900">
-                Recent Orders
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Real-time orders fetched from your API.
-              </p>
-            </div>
+        {/* ================= MOBILE CARD LIST (< 768px) ================= */}
+        <div className="space-y-3 md:hidden">
+          {isLoading ? (
+            <p className="py-10 text-center text-sm text-slate-400">
+              Loading orders...
+            </p>
+          ) : error ? (
+            <p className="py-10 text-center text-sm text-rose-500">
+              Failed to load orders.
+            </p>
+          ) : orders.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-400">
+              No orders to display.
+            </p>
+          ) : (
+            orders.map((order) => {
+              const orderId = order._id || order.id;
+              const isExpanded = expandedRowId === orderId;
+              const isActionLoading = actionLoadingId === orderId;
+              const normalizedStatus = (order.status || 'pending').toLowerCase();
+              const isCompleted =
+                normalizedStatus === 'completed' || normalizedStatus === 'delivered';
 
-            <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold text-slate-900">Admin</p>
-                <p className="text-xs text-slate-500">Store administrator</p>
-              </div>
-              <div className="h-10 w-10 rounded-full bg-[#C49B66]/20 text-[#C49B66] flex items-center justify-center font-bold font-serif text-lg border border-[#C49B66]/30">
-                A
-              </div>
-            </div>
-          </header>
+              const firstItem = order.items?.[0];
+              const productData = firstItem?.productId;
+              const imageUrl = getImageUrl(firstItem);
+              const isMultiple = order.items?.length > 1;
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Total Revenue
-              </p>
-              <h4 className="mt-2 text-3xl font-bold text-slate-900 font-serif">
-                PKR {totalRevenue.toLocaleString()}
-              </h4>
-              <p className="mt-1 text-xs text-slate-400">All time earnings</p>
-            </div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Total Orders
-              </p>
-              <h4 className="mt-2 text-3xl font-bold text-slate-900 font-serif">
-                {totalOrdersCount}
-              </h4>
-              <p className="mt-1 text-xs text-slate-400">Completed & pending</p>
-            </div>
-            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Total Products
-              </p>
-              <h4 className="mt-2 text-3xl font-bold text-slate-900 font-serif">
-                {totalProducts}
-              </h4>
-              <p className="mt-1 text-xs text-slate-400">Active inventory</p>
-            </div>
-          </div>
+              const customerName =
+                order.name || order.user?.name || order.address?.name || 'Guest User';
+              const email =
+                order.email || order.user?.email || 'No email provided';
+              const phone = extractPhone(order);
 
-          {/* Recent Orders Table */}
-          <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900 font-serif">
-                Order History
-              </h3>
-              <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-                  orders.length > 0
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : 'bg-slate-100 text-slate-500'
-                }`}
-              >
-                {orders.length > 0 ? `${orders.length} Live Orders` : 'No data'}
-              </span>
-            </div>
+              const fullAddress =
+                typeof order.address === 'object' && order.address !== null
+                  ? `${order.address.street || ''}${
+                      order.address.city ? `, ${order.address.city}` : ''
+                    }`.trim() || 'No full address provided'
+                  : order.address || 'No full address provided';
 
-            <div className="overflow-x-auto rounded-xl border border-slate-100">
-              <table className="w-full min-w-[820px] text-left text-sm">
-                <thead className="bg-slate-50/80">
-                  <tr>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Order ID
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Customer
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Product
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Amount
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Status
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Date
-                    </th>
-                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 text-right">
-                      Actions
-                    </th>
-                    <th className="px-4 py-4 text-right"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
-                        Loading orders...
-                      </td>
-                    </tr>
-                  ) : error ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-rose-500">
-                        Failed to load orders.
-                      </td>
-                    </tr>
-                  ) : orders.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
-                        No orders to display.
-                      </td>
-                    </tr>
-                  ) : (
-                    orders.map((order) => {
-                      const orderId = order._id || order.id;
-                      const isExpanded = expandedRowId === orderId;
-                      const isActionLoading = actionLoadingId === orderId;
-                      const normalizedStatus = (order.status || 'pending').toLowerCase();
-                      const isCompleted =
-                        normalizedStatus === 'completed' || normalizedStatus === 'delivered';
+              return (
+                <div
+                  key={orderId}
+                  className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs"
+                >
+                  {/* Card Header / Tap to Expand */}
+                  <div
+                    onClick={() => toggleRow(orderId)}
+                    className="cursor-pointer p-4 transition-colors active:bg-slate-50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-slate-600">
+                          #{order._id ? order._id.slice(-6).toUpperCase() : order.id}
+                        </span>
+                        <span className="text-xs text-slate-400">•</span>
+                        <span className="text-xs text-slate-500">
+                          {order.createdAt
+                            ? new Date(order.createdAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : 'N/A'}
+                        </span>
+                      </div>
 
-                      const firstItem = order.items?.[0];
-                      const productData = firstItem?.productId;
-                      const imageUrl = getImageUrl(firstItem);
-                      const isMultiple = order.items?.length > 1;
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                            isCompleted
+                              ? 'border-emerald-100 bg-emerald-50 text-emerald-600'
+                              : normalizedStatus === 'pending'
+                              ? 'border-amber-100 bg-amber-50 text-amber-600'
+                              : 'border-slate-200 bg-slate-50 text-slate-600'
+                          }`}
+                        >
+                          {order.status || 'Pending'}
+                        </span>
+                        <svg
+                          className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                          />
+                        </svg>
+                      </div>
+                    </div>
 
-                      const customerName =
-                        order.name || order.user?.name || order.address?.name || 'Guest User';
-                      const email =
-                        order.email || order.user?.email || 'No email provided';
-                      const phone = extractPhone(order);
+                    {/* Product + Customer Summary */}
+                    <div className="mt-3 flex items-center gap-3">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={productData?.productName || 'Product'}
+                          className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 object-cover"
+                          onError={(e) => (e.target.style.display = 'none')}
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-[10px] text-slate-400">
+                          Img
+                        </div>
+                      )}
 
-                      const fullAddress =
-                        typeof order.address === 'object' && order.address !== null
-                          ? `${order.address.street || ''}${
-                              order.address.city ? `, ${order.address.city}` : ''
-                            }`.trim() || 'No full address provided'
-                          : order.address || 'No full address provided';
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {productData?.productName || 'Unknown Watch'}
+                        </p>
+                        <p className="truncate text-xs text-slate-500">
+                          {customerName}
+                          {isMultiple && (
+                            <span className="ml-1.5 rounded bg-[#C49B66]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B08A58]">
+                              +{order.items.length - 1} more
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
 
-                      return (
-                        <Fragment key={orderId}>
-                          {/* ================= MAIN ROW ================= */}
-                          <tr
-                            onClick={() => toggleRow(orderId)}
-                            className={`group cursor-pointer transition-colors hover:bg-slate-50/70 border-t border-slate-100 ${
-                              isExpanded ? 'bg-slate-50/50' : ''
-                            }`}
-                          >
-                            <td className="px-6 py-4 whitespace-nowrap font-mono text-xs font-medium text-slate-600">
-                              #{order._id ? order._id.slice(-6).toUpperCase() : order.id}
-                            </td>
+                    {/* Footer: Total + Action Button */}
+                    <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                          Total
+                        </p>
+                        <p className="text-sm font-bold text-slate-900">
+                          Rs. {Number(order.totalAmount || order.price || 0).toLocaleString()}
+                        </p>
+                      </div>
 
-                            <td className="px-6 py-3.5 text-gray-600 font-medium">
-                              {customerName}
-                            </td>
+                      {!isCompleted ? (
+                        <button
+                          type="button"
+                          disabled={isActionLoading}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCompleteOrder(e, orderId);
+                          }}
+                          className="inline-flex min-h-[38px] items-center rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          {isActionLoading ? 'Updating...' : 'Complete'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isActionLoading}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteOrder(e, orderId);
+                          }}
+                          className="inline-flex min-h-[38px] items-center rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white disabled:opacity-50"
+                        >
+                          {isActionLoading ? 'Deleting...' : 'Delete'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
-                            <td className="px-6 py-4">
-                              <div className="flex items-center gap-3">
-                                {imageUrl ? (
+                  {/* Mobile Expanded Drawer */}
+                  {isExpanded && (
+                    <div className="border-t border-slate-200 border-l-4 border-l-[#C49B66] bg-[#F8F9FA] p-4 space-y-4">
+                      <div>
+                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Shipping Destination
+                        </h4>
+                        <p className="mt-1 text-xs font-semibold text-slate-800">
+                          {customerName}
+                        </p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                          {fullAddress}
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Customer Contact
+                        </h4>
+                        <p className="mt-1 break-all text-xs text-slate-600">
+                          <span className="font-medium text-slate-800">Email:</span> {email}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          <span className="font-medium text-slate-800">Phone:</span> {phone}
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="border-t border-slate-200 pt-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Items in this order
+                        </h4>
+                        <div className="mt-2 space-y-2">
+                          {order.items?.map((item, index) => {
+                            const itemProductData = item.productId;
+                            const itemImgUrl = getImageUrl(item);
+
+                            return (
+                              <div
+                                key={index}
+                                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5"
+                              >
+                                {itemImgUrl ? (
                                   <img
-                                    src={imageUrl}
-                                    alt={productData?.productName || 'Product'}
-                                    className="h-9 w-9 rounded object-cover border border-slate-200"
+                                    src={itemImgUrl}
+                                    alt="product"
+                                    className="h-10 w-10 shrink-0 rounded-md border border-slate-100 object-cover"
                                     onError={(e) => (e.target.style.display = 'none')}
                                   />
                                 ) : (
-                                  <div className="h-9 w-9 rounded bg-slate-100 flex items-center justify-center text-[10px] text-slate-400 border border-slate-200">
+                                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-100 bg-slate-50 text-[10px] text-slate-400">
                                     Img
                                   </div>
                                 )}
-                                <div className="flex flex-col">
-                                  <span className="font-medium text-slate-900 truncate max-w-[150px]">
-                                    {productData?.productName || 'Unknown Watch'}
-                                  </span>
-                                  {isMultiple && (
-                                    <span className="mt-0.5 w-fit rounded-md bg-[#C49B66]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B08A58]">
-                                      +{order.items.length - 1} more item
-                                      {order.items.length - 1 > 1 ? 's' : ''}
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-semibold text-slate-900">
+                                    {itemProductData?.productName || 'Unknown Watch'}
+                                  </p>
+                                  <div className="mt-0.5 flex items-center justify-between text-[11px]">
+                                    <span className="text-slate-500">
+                                      Qty: {item.quantity || 1}
                                     </span>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-
-                            <td className="px-6 py-4 font-semibold text-slate-900">
-                              Rs. {Number(order.totalAmount || order.price || 0).toLocaleString()}
-                            </td>
-
-                            <td className="px-6 py-4">
-                              <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider border ${
-                                  isCompleted
-                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                                    : normalizedStatus === 'pending'
-                                    ? 'bg-amber-50 text-amber-600 border-amber-100'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200'
-                                }`}
-                              >
-                                {order.status || 'Pending'}
-                              </span>
-                            </td>
-
-                            <td className="px-6 py-4 text-sm text-slate-500 whitespace-nowrap">
-                              {order.createdAt
-                                ? new Date(order.createdAt).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  })
-                                : 'N/A'}
-                            </td>
-
-                            {/* Complete / Delete Action Button */}
-                            <td className="px-6 py-4 text-right whitespace-nowrap">
-                              {!isCompleted ? (
-                                <button
-                                  type="button"
-                                  disabled={isActionLoading}
-                                  onClick={(e) => handleCompleteOrder(e, orderId)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                                >
-                                  {isActionLoading ? 'Updating...' : 'Complete'}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isActionLoading}
-                                  onClick={(e) => handleDeleteOrder(e, orderId)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white disabled:opacity-50"
-                                >
-                                  {isActionLoading ? 'Deleting...' : 'Delete'}
-                                </button>
-                              )}
-                            </td>
-
-                            <td className="px-4 py-4 text-right">
-                              <svg
-                                className={`inline-block h-5 w-5 text-slate-400 transition-transform duration-300 ease-in-out ${
-                                  isExpanded ? 'rotate-180' : ''
-                                }`}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M19 9l-7 7-7-7"
-                                />
-                              </svg>
-                            </td>
-                          </tr>
-
-                          {/* ================= EXPANDABLE DETAILS ROW ================= */}
-                          <tr>
-                            <td colSpan={8} className="p-0 border-none">
-                              <div
-                                className={`grid transition-all duration-300 ease-in-out ${
-                                  isExpanded
-                                    ? 'grid-rows-[1fr] opacity-100'
-                                    : 'grid-rows-[0fr] opacity-0'
-                                }`}
-                              >
-                                <div className="overflow-hidden bg-[#F8F9FA] shadow-inner">
-                                  <div className="p-6 md:p-8 border-l-4 border-[#C49B66]">
-                                    {/* Destination & Contact */}
-                                    <div className="flex flex-col md:flex-row gap-8 md:gap-16 mb-8">
-                                      <div className="flex-1">
-                                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-                                          Shipping Destination
-                                        </h4>
-                                        <p className="font-medium text-slate-800 mb-1">
-                                          {customerName}
-                                        </p>
-                                        <p className="text-sm text-slate-600 leading-relaxed max-w-sm">
-                                          {fullAddress}
-                                        </p>
-                                      </div>
-
-                                      <div className="flex-1">
-                                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-                                          Customer Contact
-                                        </h4>
-                                        <div className="space-y-2 text-sm">
-                                          <p className="flex items-center gap-2 text-slate-600">
-                                            <span className="font-medium text-slate-800 w-12">
-                                              Email:
-                                            </span>
-                                            {email}
-                                          </p>
-                                          <p className="flex items-center gap-2 text-slate-600">
-                                            <span className="font-medium text-slate-800 w-12">
-                                              Phone:
-                                            </span>
-                                            {phone}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    </div>
-
-                                    {/* All Items Grid */}
-                                    <div>
-                                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 border-t border-slate-200 pt-6">
-                                        Items in this order
-                                      </h4>
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                        {order.items?.map((item, index) => {
-                                          const itemProductData = item.productId;
-                                          const itemImgUrl = getImageUrl(item);
-
-                                          return (
-                                            <div
-                                              key={index}
-                                              className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
-                                            >
-                                              {itemImgUrl ? (
-                                                <img
-                                                  src={itemImgUrl}
-                                                  alt="product"
-                                                  className="h-12 w-12 rounded-lg object-cover border border-slate-100"
-                                                  onError={(e) => (e.target.style.display = 'none')}
-                                                />
-                                              ) : (
-                                                <div className="h-12 w-12 rounded-lg bg-slate-50 flex items-center justify-center text-[10px] text-slate-400 border border-slate-100">
-                                                  Img
-                                                </div>
-                                              )}
-                                              <div className="flex flex-col flex-1 min-w-0">
-                                                <span className="text-sm font-semibold text-slate-900 truncate">
-                                                  {itemProductData?.productName || 'Unknown Watch'}
-                                                </span>
-                                                <div className="flex items-center justify-between mt-1">
-                                                  <span className="text-xs font-medium text-slate-500">
-                                                    Qty: {item.quantity || 1}
-                                                  </span>
-                                                  <span className="text-xs font-bold text-[#C49B66]">
-                                                    Rs.{' '}
-                                                    {Number(
-                                                      item.price || itemProductData?.price || 0
-                                                    ).toLocaleString()}
-                                                  </span>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
+                                    <span className="font-bold text-[#C49B66]">
+                                      Rs.{' '}
+                                      {Number(
+                                        item.price || itemProductData?.price || 0
+                                      ).toLocaleString()}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
-                            </td>
-                          </tr>
-                        </Fragment>
-                      );
-                    })
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </div>
+              );
+            })
+          )}
         </div>
-      </main>
+
+        {/* ================= TABLET & DESKTOP TABLE (>= 768px) ================= */}
+        <div className="hidden overflow-x-auto rounded-xl border border-slate-100 md:block">
+          <table className="w-full min-w-[740px] text-left text-sm">
+            <thead className="bg-slate-50/80">
+              <tr>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Order ID
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Customer
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Product
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Amount
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Status
+                </th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Date
+                </th>
+                <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 lg:px-6 lg:py-4">
+                  Actions
+                </th>
+                <th className="px-3 py-3.5 text-right lg:px-4 lg:py-4"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
+                    Loading orders...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-10 text-center text-sm text-rose-500">
+                    Failed to load orders.
+                  </td>
+                </tr>
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
+                    No orders to display.
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order) => {
+                  const orderId = order._id || order.id;
+                  const isExpanded = expandedRowId === orderId;
+                  const isActionLoading = actionLoadingId === orderId;
+                  const normalizedStatus = (order.status || 'pending').toLowerCase();
+                  const isCompleted =
+                    normalizedStatus === 'completed' || normalizedStatus === 'delivered';
+
+                  const firstItem = order.items?.[0];
+                  const productData = firstItem?.productId;
+                  const imageUrl = getImageUrl(firstItem);
+                  const isMultiple = order.items?.length > 1;
+
+                  const customerName =
+                    order.name || order.user?.name || order.address?.name || 'Guest User';
+                  const email =
+                    order.email || order.user?.email || 'No email provided';
+                  const phone = extractPhone(order);
+
+                  const fullAddress =
+                    typeof order.address === 'object' && order.address !== null
+                      ? `${order.address.street || ''}${
+                          order.address.city ? `, ${order.address.city}` : ''
+                        }`.trim() || 'No full address provided'
+                      : order.address || 'No full address provided';
+
+                  return (
+                    <Fragment key={orderId}>
+                      {/* ================= MAIN ROW ================= */}
+                      <tr
+                        onClick={() => toggleRow(orderId)}
+                        className={`group cursor-pointer border-t border-slate-100 transition-colors hover:bg-slate-50/70 ${
+                          isExpanded ? 'bg-slate-50/50' : ''
+                        }`}
+                      >
+                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-slate-600 lg:px-6 lg:py-4">
+                          #{order._id ? order._id.slice(-6).toUpperCase() : order.id}
+                        </td>
+
+                        <td className="max-w-[140px] truncate px-4 py-3.5 font-medium text-gray-600 lg:max-w-[180px] lg:px-6">
+                          {customerName}
+                        </td>
+
+                        <td className="px-4 py-3.5 lg:px-6 lg:py-4">
+                          <div className="flex items-center gap-3">
+                            {imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={productData?.productName || 'Product'}
+                                className="h-9 w-9 shrink-0 rounded border border-slate-200 object-cover"
+                                onError={(e) => (e.target.style.display = 'none')}
+                              />
+                            ) : (
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-100 text-[10px] text-slate-400">
+                                Img
+                              </div>
+                            )}
+                            <div className="flex flex-col">
+                              <span className="max-w-[120px] truncate font-medium text-slate-900 lg:max-w-[160px]">
+                                {productData?.productName || 'Unknown Watch'}
+                              </span>
+                              {isMultiple && (
+                                <span className="mt-0.5 w-fit rounded-md bg-[#C49B66]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B08A58]">
+                                  +{order.items.length - 1} more item
+                                  {order.items.length - 1 > 1 ? 's' : ''}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-900 lg:px-6 lg:py-4">
+                          Rs. {Number(order.totalAmount || order.price || 0).toLocaleString()}
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3.5 lg:px-6 lg:py-4">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
+                              isCompleted
+                                ? 'border-emerald-100 bg-emerald-50 text-emerald-600'
+                                : normalizedStatus === 'pending'
+                                ? 'border-amber-100 bg-amber-50 text-amber-600'
+                                : 'border-slate-200 bg-slate-50 text-slate-600'
+                            }`}
+                          >
+                            {order.status || 'Pending'}
+                          </span>
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-500 lg:px-6 lg:py-4">
+                          {order.createdAt
+                            ? new Date(order.createdAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })
+                            : 'N/A'}
+                        </td>
+
+                        {/* Complete / Delete Action Button */}
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right lg:px-6 lg:py-4">
+                          {!isCompleted ? (
+                            <button
+                              type="button"
+                              disabled={isActionLoading}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCompleteOrder(e, orderId);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                            >
+                              {isActionLoading ? 'Updating...' : 'Complete'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isActionLoading}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteOrder(e, orderId);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white disabled:opacity-50"
+                            >
+                              {isActionLoading ? 'Deleting...' : 'Delete'}
+                            </button>
+                          )}
+                        </td>
+
+                        <td className="px-3 py-3.5 text-right lg:px-4 lg:py-4">
+                          <svg
+                            className={`inline-block h-5 w-5 text-slate-400 transition-transform duration-300 ease-in-out ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 9l-7 7-7-7"
+                            />
+                          </svg>
+                        </td>
+                      </tr>
+
+                      {/* ================= EXPANDABLE DETAILS ROW ================= */}
+                      <tr>
+                        <td colSpan={8} className="border-none p-0">
+                          <div
+                            className={`grid transition-all duration-300 ease-in-out ${
+                              isExpanded
+                                ? 'grid-rows-[1fr] opacity-100'
+                                : 'grid-rows-[0fr] opacity-0'
+                            }`}
+                          >
+                            <div className="overflow-hidden bg-[#F8F9FA] shadow-inner">
+                              <div className="border-l-4 border-[#C49B66] p-5 lg:p-8">
+                                {/* Destination & Contact */}
+                                <div className="mb-6 flex flex-col gap-6 md:flex-row md:gap-12 lg:mb-8 lg:gap-16">
+                                  <div className="flex-1">
+                                    <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 lg:mb-3">
+                                      Shipping Destination
+                                    </h4>
+                                    <p className="mb-1 font-medium text-slate-800">
+                                      {customerName}
+                                    </p>
+                                    <p className="max-w-sm text-sm leading-relaxed text-slate-600">
+                                      {fullAddress}
+                                    </p>
+                                  </div>
+
+                                  <div className="flex-1">
+                                    <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 lg:mb-3">
+                                      Customer Contact
+                                    </h4>
+                                    <div className="space-y-2 text-sm">
+                                      <p className="flex items-start gap-2 break-all text-slate-600">
+                                        <span className="w-12 shrink-0 font-medium text-slate-800">
+                                          Email:
+                                        </span>
+                                        {email}
+                                      </p>
+                                      <p className="flex items-center gap-2 text-slate-600">
+                                        <span className="w-12 shrink-0 font-medium text-slate-800">
+                                          Phone:
+                                        </span>
+                                        {phone}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* All Items Grid */}
+                                <div>
+                                  <h4 className="mb-3 border-t border-slate-200 pt-5 text-[11px] font-bold uppercase tracking-wider text-slate-400 lg:pt-6">
+                                    Items in this order
+                                  </h4>
+                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+                                    {order.items?.map((item, index) => {
+                                      const itemProductData = item.productId;
+                                      const itemImgUrl = getImageUrl(item);
+
+                                      return (
+                                        <div
+                                          key={index}
+                                          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:gap-4"
+                                        >
+                                          {itemImgUrl ? (
+                                            <img
+                                              src={itemImgUrl}
+                                              alt="product"
+                                              className="h-12 w-12 shrink-0 rounded-lg border border-slate-100 object-cover"
+                                              onError={(e) => (e.target.style.display = 'none')}
+                                            />
+                                          ) : (
+                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-slate-50 text-[10px] text-slate-400">
+                                              Img
+                                            </div>
+                                          )}
+                                          <div className="min-w-0 flex-1 flex flex-col">
+                                            <span className="truncate text-sm font-semibold text-slate-900">
+                                              {itemProductData?.productName || 'Unknown Watch'}
+                                            </span>
+                                            <div className="mt-1 flex items-center justify-between">
+                                              <span className="text-xs font-medium text-slate-500">
+                                                Qty: {item.quantity || 1}
+                                              </span>
+                                              <span className="text-xs font-bold text-[#C49B66]">
+                                                Rs.{' '}
+                                                {Number(
+                                                  item.price || itemProductData?.price || 0
+                                                ).toLocaleString()}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
+  </main>
+</div>
   );
 };
 

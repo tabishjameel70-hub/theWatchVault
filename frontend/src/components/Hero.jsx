@@ -35,13 +35,13 @@ const Hero = () => {
         </div>
         
         {/* Mobile Image Fallback (Inline) */}
-        <div className="w-full h-64 md:hidden block">
+        {/* <div className="w-full h-64 md:hidden block">
           <img 
-            src="image_bcaef7.png" 
+             src={heroImage}  
             alt="Luxury Watch in Box" 
             className="w-full h-full object-cover object-center"
           />
-        </div>
+        </div> */}
       </div>
     </section>
   );

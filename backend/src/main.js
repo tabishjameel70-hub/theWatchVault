@@ -14,6 +14,7 @@ const Order = require('./models/checkout')
 const bcrypt = require('bcrypt')
 const userModel = require('./models/user')
 const cookieParser = require('cookie-parser');
+const emailService = require('./services/email')
 app.use(cookieParser());
 const cors = require('cors');
 const imageUploadPath = path.join(__dirname, 'public/uploads/images');
@@ -144,38 +145,44 @@ app.get('/api/signup', (req, res) => {
 app.post('/api/signup', async (req, res) => {
     try {
         const { name, email, password } = req.body;
-        bcrypt.genSalt(10, function (err, salt) {
-            bcrypt.hash(password, salt, async (err, hash) => {
-                const createUser = await userModel.create({
-                    name,
-                    email,
-                    password: hash
-                });
-                const token = jwt.sign({ email }, process.env.MONGO_JWT);
-                res.cookie('token', token, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === 'production',
-                    sameSite: 'strict'
-                });
-                // 3. Send success JSON back to React (React will handle the navigation to /admin)
-                return res.status(200).json({
-                    success: true,
-                    message: 'Login successful!',
-                    token // You can also send the token in the JSON if your React app prefers saving it in localStorage
-                });
+        // 1. Check if user already exists before hashing
+        const existingUser = await userModel.findOne({ email });
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: 'Email is already registered.'
             });
+        }
+        // 2. Use promise-based bcrypt so try/catch actually catches errors
+        const hash = await bcrypt.hash(password, 10);
+        const createUser = await userModel.create({
+            name,
+            email,
+            password: hash
+        });
+        const token = jwt.sign({ email, id: createUser._id }, process.env.MONGO_JWT);
+        res.cookie('token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict'
+        });
+        // 3. Send registration email BEFORE returning (non-blocking with .catch so email errors don't break signup)
+        emailService.sendRegistrationEmail(createUser.email, createUser.name)
+            .catch((err) => console.error('Registration email failed:', err));
+        return res.status(201).json({
+            success: true,
+            message: 'Signup successful!',
+            token
         });
     } catch (error) {
         console.error("SERVER ERROR:", error);
-
         return res.status(500).json({
             success: false,
             message: 'Server error.',
-            // Only send the real error details if you aren't in production
             error: process.env.NODE_ENV !== 'production' ? error.message : undefined
         });
     }
-})
+});
 // product listing
 app.get('/api/admin/products', async (req, res) => {
     try {
@@ -428,7 +435,6 @@ app.post('/api/check-out', async (req, res) => {
     try {
         const sessionID = req.headers['session-id'];
 
-        // 1. Validate Session ID immediately
         if (!sessionID) {
             return res.status(400).json({
                 success: false,
@@ -442,8 +448,16 @@ app.post('/api/check-out', async (req, res) => {
             totalAmount, orderStatus
         } = req.body;
 
+        if (!items || items.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Cart is empty."
+            });
+        }
+
         // 2. PRE-CHECK PHASE: Verify all items BEFORE touching the database
-        const productsToUpdate = []; // Store the products so we don't have to query them again
+        const productsToUpdate = [];
+        const verifiedEmailItems = [];
 
         for (const item of items) {
             const productId = item.productId?._id || item.productId || item._id;
@@ -457,15 +471,30 @@ app.post('/api/check-out', async (req, res) => {
 
             if (product.stockQuantity < purchasedQty) {
                 return res.status(400).json({
-                    message: `Not enough stock for ${product.name}. Only ${product.stockQuantity} left.`
+                    message: `Not enough stock for ${product.productName}. Only ${product.stockQuantity} left.`
                 });
             }
 
-            // Push to our array for the next phase
             productsToUpdate.push({ document: product, purchasedQty });
+
+            // Pull exact fields from ProductSchema (productName, category, productImages)
+            const rawImage = product.productImages?.[0] || '';
+            const fullImageUrl = rawImage.startsWith('http')
+                ? rawImage
+                : rawImage
+                ? `${process.env.BACKEND_URL || 'http://localhost:5000'}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`
+                : '';
+
+            verifiedEmailItems.push({
+                name: product.productName,
+                category: product.category,
+                image: fullImageUrl,
+                quantity: purchasedQty,
+                price: product.price
+            });
         }
 
-        // 3. EXECUTION PHASE: Deduct the stock only after all items passed the check
+        // 3. EXECUTION PHASE: Deduct stock
         for (const target of productsToUpdate) {
             target.document.stockQuantity -= target.purchasedQty;
             await target.document.save();
@@ -491,8 +520,28 @@ app.post('/api/check-out', async (req, res) => {
         // 5. Clear the Cart
         await Cart.deleteMany({ sessionId: sessionID });
 
-        // 6. Respond Success
-        res.status(201).json({
+        // 6. Send Order Confirmation Email with all OrderSchema fields
+        const formattedAddress = [address, city, zipCode].filter(Boolean).join(', ');
+
+        emailService.sendOrderConfirmationEmail(email, name, {
+            orderId: createOrder._id.toString().slice(-6).toUpperCase(),
+            items: verifiedEmailItems,
+            totalAmount: createOrder.totalAmount,
+            shippingAddress: formattedAddress,
+            phoneNum: createOrder.phoneNum,
+            homeType: createOrder.homeType,
+            shippingMethod: createOrder.shippingMethod,
+            paymentMethod: createOrder.paymentMethod,
+            orderStatus: createOrder.orderStatus,
+            orderDate: new Date(createOrder.createdAt || Date.now()).toLocaleDateString('en-PK', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            })
+        }).catch((err) => console.error('Order confirmation email failed:', err));
+
+        // 7. Respond Success
+        return res.status(201).json({
             success: true,
             data: createOrder,
             message: "Order was created successfully!"
@@ -500,7 +549,7 @@ app.post('/api/check-out', async (req, res) => {
 
     } catch (error) {
         console.error('Checkout Error:', error);
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Failed to place order. Please check the data.",
             error: error.message

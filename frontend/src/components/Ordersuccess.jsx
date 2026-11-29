@@ -130,9 +130,9 @@ const OrderSuccess = () => {
                     <Link to="/" className="w-full sm:w-auto px-8 py-3.5 bg-[#c19a6b] text-white text-sm font-bold uppercase tracking-widest rounded-xl hover:bg-[#a88355] shadow-lg shadow-[#c19a6b]/20 transition-all text-center">
                         Continue Shopping
                     </Link>
-                    <button className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-700 text-sm font-bold uppercase tracking-widest rounded-xl border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition-all text-center">
-                        Download Receipt
-                    </button>
+                    <h5 className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-400 text-sm font-bold uppercase tracking-widest rounded-xl border border-slate-200 hover:bg-slate-50 transition-all text-center">
+                        please take Screenshot of this!
+                    </h5>
                 </div>
 
             </div>

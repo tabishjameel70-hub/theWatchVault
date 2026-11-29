@@ -68,148 +68,223 @@ const Shop = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FCFCF9] font-sans selection:bg-[#c19a6b] selection:text-white">
-      
-      {/* --- HERO BANNER --- */}
-      <section className="w-full bg-[#162032] py-20 px-8 text-center">
-        <div className="max-w-3xl mx-auto">
-          <span className="text-[#c19a6b] uppercase tracking-[0.25em] text-xs font-bold block mb-4">
-            The Watch Vault
+<div className="min-h-screen bg-[#FCFCF9] font-sans selection:bg-[#c19a6b] selection:text-white">
+  {/* --- HERO BANNER --- */}
+  <section className="w-full bg-[#162032] px-4 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-12 lg:px-16 lg:pb-20">
+    <div className="mx-auto max-w-[1400px]">
+      {/* Back Button */}
+      <div className="mb-6 sm:mb-8">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              window.location.href = '/';
+            }
+          }}
+          className="group inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200 backdrop-blur-xs transition-colors hover:border-[#c19a6b] hover:text-[#c19a6b] sm:text-sm"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="transition-transform duration-200 group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+
+      {/* Hero Text */}
+      <div className="mx-auto max-w-3xl text-center">
+        <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.25em] text-[#c19a6b] sm:mb-4 sm:text-xs">
+          The Watch Vault
+        </span>
+        <h1 className="mb-4 font-serif text-3xl text-white sm:mb-6 sm:text-4xl md:text-5xl">
+          The Complete Collection
+        </h1>
+        <p className="mx-auto max-w-xl text-xs font-light leading-relaxed text-gray-400 sm:text-sm md:text-base">
+          Explore our curated selection of authentic, premium timepieces. From daily sophistication to rare collector editions, find the perfect watch to elevate your wrist.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* --- SHOP GRID SECTION --- */}
+  <section className="mx-auto w-full max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 md:px-12 lg:px-16 lg:py-16">
+    {/* Toolbar (Filters / Count) */}
+    <div className="mb-8 flex flex-col items-stretch justify-between gap-3 border-b border-gray-200 pb-4 sm:mb-10 sm:flex-row sm:items-center sm:gap-4">
+      <p className="text-xs font-medium text-gray-500 sm:text-sm">
+        Showing <span className="text-gray-900">{productsList.length}</span> timepieces
+      </p>
+      <div className="flex items-center gap-4">
+        <select className="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700 outline-none focus:border-[#c19a6b] sm:w-auto sm:text-sm">
+          <option>Sort by: Featured</option>
+          <option>Price: Low to High</option>
+          <option>Price: High to Low</option>
+          <option>Newest Arrivals</option>
+        </select>
+      </div>
+    </div>
+
+    {/* Loading and Error States */}
+    {loading && (
+      <div className="flex items-center justify-center py-20">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#c19a6b]"></div>
+      </div>
+    )}
+
+    {error && (
+      <div className="mx-auto max-w-2xl rounded-xl bg-red-50 py-16 text-center text-sm text-red-500">
+        {error}
+      </div>
+    )}
+
+    {/* Empty State vs. Product Grid */}
+    {!loading && !error && (
+      !productsList || productsList.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-[#F7F5F0]/60 px-4 py-14 text-center sm:py-16">
+          <span className="text-3xl sm:text-4xl" aria-hidden="true">
+            ⌚
           </span>
-          <h1 className="text-4xl md:text-5xl font-serif text-white mb-6">
-            The Complete Collection
-          </h1>
-          <p className="text-gray-400 text-sm md:text-base font-light max-w-xl mx-auto leading-relaxed">
-            Explore our curated selection of authentic, premium timepieces. From daily sophistication to rare collector editions, find the perfect watch to elevate your wrist.
+          <h3 className="mt-3 font-serif text-base font-semibold text-gray-800 sm:text-lg">
+            No Products Available
+          </h3>
+          <p className="mt-1 max-w-sm text-xs text-gray-500 sm:text-sm">
+            There are currently no watches available in this collection.
           </p>
         </div>
-      </section>
+      ) : (
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+          {productsList.map((product) => {
+            const isOutOfStock = product.stockQuantity <= 0;
+            const productUrl = `/product-details/${product._id}`;
 
-      {/* --- SHOP GRID SECTION --- */}
-      <section className="w-full py-16 px-6 md:px-12 lg:px-16 max-w-[1400px] mx-auto">
-        
-        {/* Toolbar (Filters / Count) */}
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-10 pb-4 border-b border-gray-200 gap-4">
-          <p className="text-sm text-gray-500 font-medium">
-            Showing <span className="text-gray-900">{productsList.length}</span> timepieces
-          </p>
-          <div className="flex items-center gap-4">
-            <select className="text-sm border-gray-200 rounded-md py-2 px-3 text-gray-700 bg-white outline-none focus:border-[#c19a6b]">
-              <option>Sort by: Featured</option>
-              <option>Price: Low to High</option>
-              <option>Price: High to Low</option>
-              <option>Newest Arrivals</option>
-            </select>
-          </div>
-        </div>
+            return (
+              <article
+                key={product._id}
+                className="group flex h-full flex-col"
+              >
+                {/* Image Container */}
+                <div className="relative mb-3 aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#F7F5F0] sm:mb-4 sm:aspect-square">
+                  {/* Out of Stock Badge */}
+                  {isOutOfStock && (
+                    <div className="absolute top-2 left-2 z-10 rounded bg-red-600/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-[10px]">
+                      Out of Stock
+                    </div>
+                  )}
 
-        {/* Loading and Error States */}
-        {loading && (
-          <div className="py-20 flex justify-center items-center">
-            <div className="w-10 h-10 border-4 border-gray-200 border-t-[#c19a6b] rounded-full animate-spin"></div>
-          </div>
-        )}
-        
-        {error && (
-          <div className="py-20 text-center text-red-500 bg-red-50 rounded-xl max-w-2xl mx-auto">
-            {error}
-          </div>
-        )}
-
-        {/* Product Grid */}
-        {!loading && !error && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-12">
-            {productsList.map((product) => {
-              const isOutOfStock = product.stockQuantity <= 0;
-
-              return (
-                <div key={product._id} className="group cursor-pointer flex flex-col h-full">
-
-                  {/* Image Container */}
-                  <div className="relative h-72 w-full overflow-hidden bg-[#F7F5F0] rounded-lg mb-4">
-                    
-                    {/* Out of Stock Badge */}
-                    {isOutOfStock && (
-                      <div className="absolute top-3 left-3 bg-red-600/90 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1.5 rounded uppercase tracking-wider z-10">
-                        Out of Stock
-                      </div>
-                    )}
-
+                  {/* Clickable Image for Mobile/Tablet & Desktop */}
+                  <a href={productUrl} className="block h-full w-full">
                     {product.productImages?.length > 0 ? (
                       <img
                         src={
                           product.productImages[0].startsWith('http')
                             ? product.productImages[0]
-                            : `http://localhost:3000${product.productImages[0]}`
+                            : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${product.productImages[0]}`
                         }
                         alt={product.productName || 'Watch'}
-                        className={`h-full w-full object-cover transition-transform duration-700 ${isOutOfStock ? 'opacity-70' : 'group-hover:scale-105'}`}
+                        className={`h-full w-full object-cover transition-transform duration-700 ${
+                          isOutOfStock ? 'opacity-70' : 'group-hover:scale-105'
+                        }`}
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-sm text-gray-400">
+                      <div className="flex h-full items-center justify-center px-2 text-center text-xs text-gray-400 sm:text-sm">
                         No image
                       </div>
                     )}
+                  </a>
 
-                    {/* Hover Overlay: View Details */}
-                    <div className="absolute inset-x-0 bottom-0 p-4 opacity-0 translate-y-6 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-out flex justify-center pointer-events-none group-hover:pointer-events-auto z-10">
-                      <a
-                        href={`/product-details/${product._id}`}
-                        className="block bg-gray-900/95 backdrop-blur-sm text-white text-xs font-semibold tracking-wide py-3 px-8 rounded-full w-full text-center shadow-lg hover:bg-black transition-colors"
-                      >
-                        View Details
-                      </a>
-                    </div>
+                  {/* Desktop Hover Overlay */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden justify-center p-4 opacity-0 translate-y-4 transition-all duration-300 ease-out lg:flex lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
+                    <a
+                      href={productUrl}
+                      className="block w-full rounded-full bg-gray-900/95 px-6 py-3 text-center text-xs font-semibold tracking-wide text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-black"
+                    >
+                      View Details
+                    </a>
                   </div>
+                </div>
 
-                  {/* Product Details Container */}
-                  <div className="flex flex-col flex-grow">
-                    <div className="flex justify-between items-start mb-1">
-                      <a href={`/product-details/${product._id}`} className="block flex-grow">
-                        <h3 className="font-serif font-semibold text-gray-900 text-base leading-tight hover:text-[#c19a6b] transition-colors">
-                          {product.productName}
-                        </h3>
-                      </a>
-                    </div>
-                    
-                    <p className="text-xs text-gray-400 capitalize mb-4">
-                      {product.category || 'Luxury Watch'}
-                    </p>
+                {/* Product Details Container */}
+                <div className="flex flex-grow flex-col">
+                  <a href={productUrl} className="block">
+                    <h3 className="line-clamp-1 font-serif text-sm font-semibold leading-tight text-gray-900 transition-colors hover:text-[#c19a6b] sm:text-base">
+                      {product.productName}
+                    </h3>
+                  </a>
 
-                    {/* Price and Cart Button Pushed to Bottom */}
-                    <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
-                      <div>
-                        <span className={`font-bold text-base block ${isOutOfStock ? 'text-gray-400' : 'text-[#162032]'}`}>
-                          PKR {product.price ? product.price.toLocaleString() : '0'}
-                        </span>
-                      </div>
+                  <p className="mt-1 mb-3 truncate text-[11px] capitalize text-gray-400 sm:mb-4 sm:text-xs">
+                    {product.category || 'Luxury Watch'}
+                  </p>
 
-                      {/* Quick Add Button */}
-                      <button
-                        onClick={(e) => handleAddToCart(e, product._id)}
-                        disabled={isOutOfStock}
-                        title={isOutOfStock ? "Out of Stock" : "Add to Cart"}
-                        className={`p-3 rounded-full transition-all duration-300 ${
-                          isOutOfStock 
-                            ? 'bg-gray-100 text-gray-300 cursor-not-allowed' 
-                            : 'bg-stone-100 hover:bg-[#162032] text-gray-600 hover:text-white shadow-sm'
+                  {/* Price and Cart Button Pushed to Bottom */}
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3 sm:pt-4">
+                    <div className="min-w-0">
+                      <span
+                        className={`block truncate text-xs font-bold sm:text-base ${
+                          isOutOfStock ? 'text-gray-400' : 'text-[#162032]'
                         }`}
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1" /><circle cx="19" cy="21" r="1" /><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" /></svg>
-                      </button>
+                        PKR {product.price ? product.price.toLocaleString() : '0'}
+                      </span>
                     </div>
+
+                    {/* Quick Add Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleAddToCart(e, product._id)}
+                      disabled={isOutOfStock}
+                      title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                      aria-label={
+                        isOutOfStock
+                          ? `${product.productName} is out of stock`
+                          : `Add ${product.productName} to cart`
+                      }
+                      className={`shrink-0 rounded-full p-2.5 transition-all duration-300 sm:p-3 ${
+                        isOutOfStock
+                          ? 'cursor-not-allowed bg-gray-100 text-gray-300'
+                          : 'bg-stone-100 text-gray-600 shadow-sm hover:bg-[#162032] hover:text-white'
+                      }`}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        className="sm:h-[18px] sm:w-[18px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="8" cy="21" r="1" />
+                        <circle cx="19" cy="21" r="1" />
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                      </svg>
+                    </button>
                   </div>
-
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-      </section>
-
-    </div>
+              </article>
+            );
+          })}
+        </div>
+      )
+    )}
+  </section>
+</div>
   );
 };
 
