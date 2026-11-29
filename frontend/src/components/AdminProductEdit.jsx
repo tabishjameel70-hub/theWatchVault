@@ -107,8 +107,16 @@ const AdminProductEdit = () => {
   if (loading) return <div className="text-center mt-20 text-gray-500">Loading product details...</div>;
 
   return (
-    <div className="max-w-4xl mx-auto p-8 bg-white rounded-xl shadow-sm border border-gray-100 mt-10">
+ <div className="max-w-4xl mx-auto p-8 bg-white rounded-xl shadow-sm border border-gray-100 mt-10">
       <div className="mb-8">
+        <button
+          type="button"
+          onClick={() => navigate('/admin/inventory')}
+          className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 mb-4 transition-colors cursor-pointer"
+        >
+          <span>←</span>
+          <span>Back to Inventory</span>
+        </button>
         <h1 className="text-2xl font-bold text-gray-900">Edit Product</h1>
         <p className="text-sm text-gray-500 mt-1">Update the details and inventory for this product.</p>
       </div>
