@@ -182,7 +182,7 @@ export default function AdminInventory() {
                           src={
                             product.productImages[0].startsWith('http')
                               ? product.productImages[0]
-                              : `http://localhost:3000${product.productImages[0]}`
+                              : `${import.meta.env.VITE_API_URL}${product.productImages[0]}`
                           }
                           alt={product.productName || 'Watch'}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

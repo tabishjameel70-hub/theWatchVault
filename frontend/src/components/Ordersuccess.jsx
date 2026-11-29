@@ -16,7 +16,7 @@ const OrderSuccess = () => {
     const getImageUrl = (item) => {
         const images = item.productImages || item.productId?.productImages;
         if (!images || images.length === 0) return null;
-        return images[0].startsWith('http') ? images[0] : `http://localhost:3000${images[0]}`;
+        return images[0].startsWith('http') ? images[0] : `${import.meta.env.VITE_API_URL}${images[0]}`;
     };
 
     return (
