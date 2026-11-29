@@ -134,7 +134,7 @@ const Signup = () => {
     <p className="mt-8 text-center text-sm text-stone-500">
       Already have an account?{' '}
       <Link to="/login" className="text-[#162032] font-semibold hover:text-[#c19a6b] transition-colors">
-        Sign in
+        Login
       </Link>
     </p>
 
