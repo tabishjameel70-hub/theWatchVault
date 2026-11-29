@@ -36,7 +36,7 @@ const Checkout = () => {
         }
         return sessionId;
       };
-      const response = await axios.get('/api/check-out', {
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/check-out`, {
         headers: {
           'session-id': getSessionId()
         }
