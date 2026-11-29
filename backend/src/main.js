@@ -580,6 +580,67 @@ app.get('/api/orders', isAdmin, async (req, res) => {
         });
     }
 })
+// Update order status (e.g., mark as completed)
+app.patch('/api/orders/:id', isAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        const updatedOrder = await Order.findByIdAndUpdate(
+            id,
+            { status: status || 'completed' },
+            { new: true }
+        );
+
+        if (!updatedOrder) {
+            return res.status(404).json({
+                message: "Order not found.",
+                success: false
+            });
+        }
+
+        res.status(200).json({
+            message: "Order status updated successfully.",
+            data: updatedOrder,
+            success: true
+        });
+    } catch (error) {
+        console.error('order update error:', error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to update order status.",
+            error: error.message
+        });
+    }
+});
+
+// Delete order
+app.delete('/api/orders/:id', isAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deletedOrder = await Order.findByIdAndDelete(id);
+
+        if (!deletedOrder) {
+            return res.status(404).json({
+                message: "Order not found.",
+                success: false
+            });
+        }
+
+        res.status(200).json({
+            message: "Order deleted successfully.",
+            data: deletedOrder,
+            success: true
+        });
+    } catch (error) {
+        console.error('order delete error:', error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to delete order.",
+            error: error.message
+        });
+    }
+});
 async function isAdmin(req, res, next) {
     try {
         // Look for the dedicated admin cookie name
