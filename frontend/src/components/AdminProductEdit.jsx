@@ -24,9 +24,14 @@ const AdminProductEdit = () => {
       try {
         setLoading(true);
         setError('');
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-        });
+      const response = await axios.get(
+  `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, // or your exact GET endpoint
+  {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+    },
+  }
+);
         
         if (response.data.data) {
            const p = response.data.data;
@@ -79,12 +84,15 @@ const AdminProductEdit = () => {
 
     try {
         // Send formData instead of the product object
-        await axios.put(`${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, formData, {
-            headers: { 
-                Authorization: `Bearer ${localStorage.getItem('token')}`,
-                'Content-Type': 'multipart/form-data' // Required for file uploads
-            }
-        });
+   await axios.put(
+  `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`,
+  formData,
+  {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+    },
+  }
+);
         alert('Product updated successfully!');
         navigate('/admin/inventory');
     } catch (error) {
