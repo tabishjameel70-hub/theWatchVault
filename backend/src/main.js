@@ -672,18 +672,4 @@ async function isAdmin(req, res, next) {
     }
 
 }
-// const PORT = process.env.PORT || 3000;
-
-// connectToDB().then(() => {
-//     console.log("MongoDB connection initialized.");
-
-//     if (require.main === module) {
-//         app.listen(PORT, () => {
-//             console.log(`Server running locally on port ${PORT}`);
-//         });
-//     }
-// }).catch((err) => {
-//     console.error("Failed to connect to the database:", err);
-// });
-
 module.exports = app;
