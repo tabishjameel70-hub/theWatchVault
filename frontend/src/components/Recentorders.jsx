@@ -9,6 +9,7 @@ const RecentOrders = () => {
   const [error, setError] = useState(false);
   const [totalProducts, setTotalProducts] = useState(0);
   const [expandedRowId, setExpandedRowId] = useState(null);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
   const fetchOrders = async () => {
     try {
@@ -52,6 +53,55 @@ const RecentOrders = () => {
     setExpandedRowId((prev) => (prev === id ? null : id));
   };
 
+  const handleCompleteOrder = async (e, orderId) => {
+    e.stopPropagation();
+    try {
+      setActionLoadingId(orderId);
+      await axios.patch(
+        `${import.meta.env.VITE_API_URL}/api/orders/${orderId}`,
+        { status: 'completed' },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+          },
+        }
+      );
+
+      setOrders((prev) =>
+        prev.map((order) =>
+          (order._id || order.id) === orderId ? { ...order, status: 'completed' } : order
+        )
+      );
+    } catch (err) {
+      console.error('Failed to complete order:', err);
+      alert(err.response?.data?.message || 'Failed to update order status.');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDeleteOrder = async (e, orderId) => {
+    e.stopPropagation();
+    if (!window.confirm('Are you sure you want to delete this order?')) return;
+
+    try {
+      setActionLoadingId(orderId);
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/orders/${orderId}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+        },
+      });
+
+      setOrders((prev) => prev.filter((order) => (order._id || order.id) !== orderId));
+      if (expandedRowId === orderId) setExpandedRowId(null);
+    } catch (err) {
+      console.error('Failed to delete order:', err);
+      alert(err.response?.data?.message || 'Failed to delete order.');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
   const getImageUrl = (item) => {
     if (!item) return null;
     const images = item.productImages || item.productId?.productImages;
@@ -62,19 +112,20 @@ const RecentOrders = () => {
       : `${import.meta.env.VITE_API_URL}${imagePath}`;
   };
 
-const extractPhone = (order) => {
-  const sources = [order, order.user, order.address, order.shippingAddress];
-  const keys = ['phoneNum', 'phone', 'phoneNumber', 'mobile', 'mobileNumber', 'contact', 'contactNumber', 'whatsapp'];
+  const extractPhone = (order) => {
+    const sources = [order, order.user, order.address, order.shippingAddress];
+    const keys = ['phoneNum', 'phone', 'phoneNumber', 'mobile', 'mobileNumber', 'contact', 'contactNumber', 'whatsapp'];
 
-  for (const source of sources) {
-    if (source && typeof source === 'object') {
-      for (const key of keys) {
-        if (source[key]) return source[key];
+    for (const source of sources) {
+      if (source && typeof source === 'object') {
+        for (const key of keys) {
+          if (source[key]) return source[key];
+        }
       }
     }
-  }
-  return 'No phone provided';
-};
+    return 'No phone provided';
+  };
+
   const totalRevenue = orders.reduce(
     (sum, order) => sum + Number(order.totalAmount || order.price || 0),
     0
@@ -226,7 +277,7 @@ const extractPhone = (order) => {
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-slate-100">
-              <table className="w-full min-w-[700px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="bg-slate-50/80">
                   <tr>
                     <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -247,25 +298,28 @@ const extractPhone = (order) => {
                     <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Date
                     </th>
-                    <th className="px-6 py-4 text-right"></th>
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 text-right">
+                      Actions
+                    </th>
+                    <th className="px-4 py-4 text-right"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-400">
+                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
                         Loading orders...
                       </td>
                     </tr>
                   ) : error ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-10 text-center text-sm text-rose-500">
+                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-rose-500">
                         Failed to load orders.
                       </td>
                     </tr>
                   ) : orders.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-400">
+                      <td colSpan={8} className="px-6 py-10 text-center text-sm text-slate-400">
                         No orders to display.
                       </td>
                     </tr>
@@ -273,6 +327,10 @@ const extractPhone = (order) => {
                     orders.map((order) => {
                       const orderId = order._id || order.id;
                       const isExpanded = expandedRowId === orderId;
+                      const isActionLoading = actionLoadingId === orderId;
+                      const normalizedStatus = (order.status || 'pending').toLowerCase();
+                      const isCompleted =
+                        normalizedStatus === 'completed' || normalizedStatus === 'delivered';
 
                       const firstItem = order.items?.[0];
                       const productData = firstItem?.productId;
@@ -344,9 +402,9 @@ const extractPhone = (order) => {
                             <td className="px-6 py-4">
                               <span
                                 className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider border ${
-                                  order.status === 'completed' || order.status === 'delivered'
+                                  isCompleted
                                     ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                                    : order.status === 'pending'
+                                    : normalizedStatus === 'pending'
                                     ? 'bg-amber-50 text-amber-600 border-amber-100'
                                     : 'bg-slate-50 text-slate-600 border-slate-200'
                                 }`}
@@ -355,7 +413,7 @@ const extractPhone = (order) => {
                               </span>
                             </td>
 
-                            <td className="px-6 py-4 text-sm text-slate-500">
+                            <td className="px-6 py-4 text-sm text-slate-500 whitespace-nowrap">
                               {order.createdAt
                                 ? new Date(order.createdAt).toLocaleDateString('en-US', {
                                     month: 'short',
@@ -365,7 +423,30 @@ const extractPhone = (order) => {
                                 : 'N/A'}
                             </td>
 
-                            <td className="px-6 py-4 text-right">
+                            {/* Complete / Delete Action Button */}
+                            <td className="px-6 py-4 text-right whitespace-nowrap">
+                              {!isCompleted ? (
+                                <button
+                                  type="button"
+                                  disabled={isActionLoading}
+                                  onClick={(e) => handleCompleteOrder(e, orderId)}
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                                >
+                                  {isActionLoading ? 'Updating...' : 'Complete'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isActionLoading}
+                                  onClick={(e) => handleDeleteOrder(e, orderId)}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white disabled:opacity-50"
+                                >
+                                  {isActionLoading ? 'Deleting...' : 'Delete'}
+                                </button>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-4 text-right">
                               <svg
                                 className={`inline-block h-5 w-5 text-slate-400 transition-transform duration-300 ease-in-out ${
                                   isExpanded ? 'rotate-180' : ''
@@ -386,7 +467,7 @@ const extractPhone = (order) => {
 
                           {/* ================= EXPANDABLE DETAILS ROW ================= */}
                           <tr>
-                            <td colSpan={7} className="p-0 border-none">
+                            <td colSpan={8} className="p-0 border-none">
                               <div
                                 className={`grid transition-all duration-300 ease-in-out ${
                                   isExpanded
