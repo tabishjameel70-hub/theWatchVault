@@ -24,20 +24,15 @@ const imageUploadPath = path.join(__dirname, 'public/uploads/images');
 //     'http://localhost:5173',
 //     'http://localhost:3000'
 // ];
-app.use(cors({
-    // origin: function (origin, callback) {
-    //     if (!origin) return callback(null, true);
-    //     if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
-    //         return callback(null, true);
-    //     }
-    //     return callback(new Error('Blocked by CORS'));
-    // },
-    // credentials: true,
-    // methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    // allowedHeaders: ['Content-Type', 'Authorization']
-    origin: process.env.FRONTEND_URL,
-    credentials: true,
-}));
+const corsOptions = {
+  origin: process.env.FRONTEND_URL,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'session-id'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use(async (req, res, next) => {
   try {
@@ -585,20 +580,17 @@ app.patch('/api/orders/:id', isAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const { status } = req.body;
-
         const updatedOrder = await Order.findByIdAndUpdate(
             id,
             { status: status || 'completed' },
             { new: true }
         );
-
         if (!updatedOrder) {
             return res.status(404).json({
                 message: "Order not found.",
                 success: false
             });
         }
-
         res.status(200).json({
             message: "Order status updated successfully.",
             data: updatedOrder,
