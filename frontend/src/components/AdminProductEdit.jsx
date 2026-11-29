@@ -12,7 +12,7 @@ const AdminProductEdit = () => {
     stock: '',
     category: 'electronics',
   });
-  
+
   // NEW: Dedicated state for the image file
   const [imageFile, setImageFile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,24 +24,25 @@ const AdminProductEdit = () => {
       try {
         setLoading(true);
         setError('');
-      const response = await axios.get(
-  `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, // or your exact GET endpoint
-  {
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
-    },
-  }
-);
-        
+        const token = localStorage.getItem('adminToken');
+        const response = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, // or your exact GET endpoint
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
         if (response.data.data) {
-           const p = response.data.data;
-           setProduct({
-             name: p.productName || '',
-             description: p.description || '',
-             price: p.price || '',
-             stock: p.stockQuantity || '',
-             category: p.category || 'electronics'
-           });
+          const p = response.data.data;
+          setProduct({
+            name: p.productName || '',
+            description: p.description || '',
+            price: p.price || '',
+            stock: p.stockQuantity || '',
+            category: p.category || 'electronics'
+          });
         }
       } catch (error) {
         console.error('Failed to fetch product:', error);
@@ -67,7 +68,7 @@ const AdminProductEdit = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     setSaving(true);
-    
+
     // Create FormData object
     const formData = new FormData();
     formData.append('name', product.name);
@@ -75,31 +76,31 @@ const AdminProductEdit = () => {
     formData.append('price', product.price);
     formData.append('stock', product.stock);
     formData.append('category', product.category);
-    
+
     // Only append the image if the user selected a new one
     // Note: The key 'productImages' must perfectly match upload.single('productImages') on the backend
     if (imageFile) {
-        formData.append('productImages', imageFile);
+      formData.append('productImages', imageFile);
     }
 
     try {
-        // Send formData instead of the product object
-   await axios.put(
-  `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`,
-  formData,
-  {
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
-    },
-  }
-);
-        alert('Product updated successfully!');
-        navigate('/admin/inventory');
+      // Send formData instead of the product object
+      await axios.put(
+        `${import.meta.env.VITE_API_URL}/api/admin/products/${id}`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
+          },
+        }
+      );
+      alert('Product updated successfully!');
+      navigate('/admin/inventory');
     } catch (error) {
-        console.error('Failed to update:', error);
-        alert('Failed to update product. Check console for errors.');
+      console.error('Failed to update:', error);
+      alert('Failed to update product. Check console for errors.');
     } finally {
-        setSaving(false);
+      setSaving(false);
     }
   };
 
@@ -146,7 +147,7 @@ const AdminProductEdit = () => {
               <option value="home">Home & Lifestyle</option>
             </select>
           </div>
-          
+
           {/* UPDATED: Added onChange handler for the file input */}
           <div>
             <label htmlFor="image" className="block text-sm font-semibold text-gray-700 mb-1">Product Image (Optional)</label>
