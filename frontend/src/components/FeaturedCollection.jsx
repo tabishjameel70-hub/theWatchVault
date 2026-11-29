@@ -36,15 +36,12 @@ const FeaturedCollection = () => {
 
   const handleAddToCart = async (e, productId) => {
     e.preventDefault();
-    
     const product = productsList.find((p) => p._id === productId || p.id === productId);
-    
     // Safety check just in case a user bypasses the disabled UI button
     if (product && product.stockQuantity <= 0) {
       alert("Sorry, this product is currently out of stock.");
       return;
     }
-
     try {
       // Send request to add to cart
       await axios.post(`${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`, {}, {
@@ -52,13 +49,10 @@ const FeaturedCollection = () => {
           'session-id': getSessionId()
         }
       });
-
       // Dispatch custom event so other components update dynamically
       window.dispatchEvent(new Event('cartUpdated'));
-
       // Optional: Replace with a toast notification in the future
       alert("Product added to cart successfully!");
-
     } catch (error) {
       console.error("Failed to add to cart", error);
       alert(error.response?.data?.message || "Could not add product to cart. Please try again.");
@@ -113,7 +107,7 @@ const FeaturedCollection = () => {
                         src={
                           product.productImages[0].startsWith('http')
                             ? product.productImages[0]
-                            : `http://localhost:3000${product.productImages[0]}`
+                            : `${import.meta.env.VITE_API_URL}${product.productImages[0]}`
                         }
                         alt={product.productName || 'Watch'}
                         className={`h-full w-full object-cover transition-transform duration-700 ${isOutOfStock ? 'opacity-70' : 'group-hover:scale-105'}`}

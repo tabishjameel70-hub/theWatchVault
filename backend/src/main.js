@@ -17,20 +17,12 @@ const cookieParser = require('cookie-parser');
 app.use(cookieParser());
 const cors = require('cors');
 const imageUploadPath = path.join(__dirname, 'public/uploads/images');
-// Allowed origins for development and production
-// const allowedOrigins = [
-//     'https://the-watch-vault-9r3j.vercel.app', // <-- Add your live frontend URL here
-//     'https://the-watch-vault-9r3j-6fcbde2b-tabishcoder2.vercel.app',
-//     'http://localhost:5173',
-//     'http://localhost:3000'
-// ];
 const corsOptions = {
   origin: process.env.FRONTEND_URL,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'session-id'],
 };
-
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(async (req, res, next) => {
@@ -197,44 +189,6 @@ app.get('/api/admin/products', async (req, res) => {
         });
     }
 })
-// app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), async (req, res) => {
-//     // 1. Added stockQuantity to req.body extraction
-//     const { productName, category, price, description, stockQuantity } = req.body;
-//     const productImages = req.file;
-
-//     if (!productName || !category || !price || !description || !productImages) {
-//         return res.status(400).json({
-//             message: "productName, category, price, description, and productImages are required."
-//         });
-//     }
-
-//     try {
-//         const imagePath = `/images/${productImages.filename}`;
-
-//         const createProduct = await Product.create({
-//             productName,
-//             category,
-//             price,
-//             description,
-//             stockQuantity,
-//             productImages: [imagePath] // Wrap this in an array
-//         });
-
-//         res.status(201).json({
-//             success: true,
-//             data: createProduct,
-//             message: "Product created successfully",
-//         });
-//     } catch (err) {
-//         console.error("Error creating product:", err);
-//         res.status(500).json({
-//             success: false,
-//             message: "Failed to create product",
-//             error: err.message
-//         });
-//     }
-// });
-
 app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), async (req, res) => {
 
     const {
@@ -604,7 +558,6 @@ app.patch('/api/orders/:id', isAdmin, async (req, res) => {
         });
     }
 });
-
 // Delete order
 app.delete('/api/orders/:id', isAdmin, async (req, res) => {
     try {
