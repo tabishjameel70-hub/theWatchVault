@@ -3,22 +3,18 @@ import { Link, useLocation, Navigate } from 'react-router-dom';
 
 const OrderSuccess = () => {
     const location = useLocation();
-    
     // Grab the order data we passed from Checkout.jsx
     const order = location.state?.order;
-
     // If someone tries to visit /success directly without checking out, send them home
     if (!order) {
         return <Navigate to="/" replace />;
     }
-
     // Helper to safely format image URLs
     const getImageUrl = (item) => {
         const images = item.productImages || item.productId?.productImages;
         if (!images || images.length === 0) return null;
         return images[0].startsWith('http') ? images[0] : `${import.meta.env.VITE_API_URL}${images[0]}`;
     };
-
     return (
         <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans text-slate-800 selection:bg-[#c19a6b] selection:text-white">
             <div className="max-w-3xl mx-auto">

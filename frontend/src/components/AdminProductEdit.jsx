@@ -5,7 +5,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 const AdminProductEdit = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const [product, setProduct] = useState({
     name: '',
     description: '',
@@ -16,7 +15,6 @@ const AdminProductEdit = () => {
   
   // NEW: Dedicated state for the image file
   const [imageFile, setImageFile] = useState(null);
-  
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -81,7 +79,7 @@ const AdminProductEdit = () => {
 
     try {
         // Send formData instead of the product object
-        await axios.put(`/api/admin/products/${id}`, formData, {
+        await axios.put(`${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, formData, {
             headers: { 
                 Authorization: `Bearer ${localStorage.getItem('token')}`,
                 'Content-Type': 'multipart/form-data' // Required for file uploads
