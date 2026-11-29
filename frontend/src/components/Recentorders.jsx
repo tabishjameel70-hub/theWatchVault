@@ -203,7 +203,7 @@ const RecentOrders = () => {
 
                       const customerName = order.name || order.user?.name || order.address?.name || 'Guest User';
                       const email = order.email || order.user?.email || 'No email provided';
-                      const phone = order.phone || order.address?.phone || order.shippingAddress?.phone || 'No phone provided';
+                      const phone = order.phone || order.user?.phone  || order.address?.phone || order.shippingAddress?.phone || 'No phone provided';
 
                       const fullAddress = typeof order.address === 'object' && order.address !== null
                         ? `${order.address.street || ''}${order.address.city ? `, ${order.address.city}` : ''}`.trim() || 'No full address provided'
