@@ -25,7 +25,7 @@ const AdminProductEdit = () => {
         setLoading(true);
         setError('');
         const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin/products/${id}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
         });
         
         if (response.data.data) {
