@@ -62,20 +62,19 @@ const RecentOrders = () => {
       : `${import.meta.env.VITE_API_URL}${imagePath}`;
   };
 
-  const extractPhone = (order) => {
-    const sources = [order, order.user, order.address, order.shippingAddress];
-    const keys = ['phone', 'phoneNumber', 'mobile', 'mobileNumber', 'contact', 'contactNumber', 'whatsapp'];
+const extractPhone = (order) => {
+  const sources = [order, order.user, order.address, order.shippingAddress];
+  const keys = ['phoneNum', 'phone', 'phoneNumber', 'mobile', 'mobileNumber', 'contact', 'contactNumber', 'whatsapp'];
 
-    for (const source of sources) {
-      if (source && typeof source === 'object') {
-        for (const key of keys) {
-          if (source[key]) return source[key];
-        }
+  for (const source of sources) {
+    if (source && typeof source === 'object') {
+      for (const key of keys) {
+        if (source[key]) return source[key];
       }
     }
-    return 'No phone provided';
-  };
-
+  }
+  return 'No phone provided';
+};
   const totalRevenue = orders.reduce(
     (sum, order) => sum + Number(order.totalAmount || order.price || 0),
     0
