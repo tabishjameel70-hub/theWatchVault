@@ -18,25 +18,28 @@ app.use(cookieParser());
 const cors = require('cors');
 const imageUploadPath = path.join(__dirname, 'public/uploads/images');
 const corsOptions = {
-  origin: process.env.FRONTEND_URL,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'session-id'],
+    origin: [
+        process.env.FRONTEND_URL,
+        'http://localhost:5173',
+    ].filter(Boolean),
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'session-id'],
 };
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(async (req, res, next) => {
-  try {
-    await connectToDB();
-    next();
-  } catch (error) {
-    console.error('Database connection failed:', error);
+    try {
+        await connectToDB();
+        next();
+    } catch (error) {
+        console.error('Database connection failed:', error);
 
-    return res.status(503).json({
-      success: false,
-      message: 'Database connection unavailable'
-    });
-  }
+        return res.status(503).json({
+            success: false,
+            message: 'Database connection unavailable'
+        });
+    }
 });
 // image uploading
 // const fs = require('fs')
@@ -625,4 +628,11 @@ async function isAdmin(req, res, next) {
     }
 
 }
+if (!process.env.VERCEL) {
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => {
+        console.log(`Server running locally on http://localhost:${PORT}`);
+    });
+}
+
 module.exports = app;
