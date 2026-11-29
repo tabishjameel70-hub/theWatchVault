@@ -104,7 +104,6 @@ const Navbar = () => {
 
         <div className="hidden md:flex space-x-8">
           <a href="/" className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">Home</a>
-          <a href="/shop" className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">Shop</a>
           <a href="/contact" className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">Contact</a>
         </div>
 
