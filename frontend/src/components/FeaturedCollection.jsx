@@ -22,7 +22,7 @@ const FeaturedCollection = () => {
     try {
       setLoading(true);
       setError('');
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/products`);
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin/products`);
       setProductList(response.data.data || []);
     } catch (err) {
       console.error('Failed to fetch products:', err);
