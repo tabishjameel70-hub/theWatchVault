@@ -200,7 +200,6 @@ app.get('/api/admin/products', async (req, res) => {
     }
 })
 app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), async (req, res) => {
-
     const {
         productName,
         category,
@@ -208,23 +207,15 @@ app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), a
         description,
         stockQuantity
     } = req.body;
-
     const productImages = req.file;
-
     if (!productName || !category || !price || !description || !productImages) {
         return res.status(400).json({
             message: "productName, category, price, description, and productImages are required."
         });
     }
-
     try {
-        // 1. Upload image to Cloudinary
         const uploadResult = await uploadToCloudinary(productImages.buffer);
-
-        // 2. Get image URL
         const imagePath = uploadResult.secure_url;
-
-        // 3. Save product in MongoDB
         const createProduct = await Product.create({
             productName,
             category,
@@ -233,16 +224,13 @@ app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), a
             stockQuantity,
             productImages: [imagePath]
         });
-
         return res.status(201).json({
             success: true,
             data: createProduct,
             message: "Product created successfully"
         });
-
     } catch (err) {
         console.error("Error creating product:", err);
-
         return res.status(500).json({
             success: false,
             message: "Failed to create product",
