@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -17,6 +17,56 @@ import Contact from './components/contact';
 import Login from './components/Login';
 import Signup from './components/sigin';
 import Shopcollection from './components/Shopcollection';
+
+const FirstVisitSplash = () => {
+  const [visible, setVisible] = useState(() => {
+    return !sessionStorage.getItem('watchVaultVisited');
+  });
+  const [exiting, setExiting] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    document.body.style.overflow = 'hidden';
+
+    const exitTimer = setTimeout(() => {
+      setExiting(true);
+    }, 1500);
+
+    const removeTimer = setTimeout(() => {
+      sessionStorage.setItem('watchVaultVisited', 'true');
+      document.body.style.overflow = '';
+      setVisible(false);
+    }, 2250);
+
+    return () => {
+      clearTimeout(exitTimer);
+      clearTimeout(removeTimer);
+      document.body.style.overflow = '';
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#1C2020] px-6 text-center transition-all duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+        exiting ? '-translate-y-full opacity-95' : 'translate-y-0 opacity-100'
+      }`}
+    >
+      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#C49B66] animate-fade-up">
+        Horology &amp; Heritage
+      </p>
+
+      <h1 className="font-serif text-3xl font-semibold uppercase text-white sm:text-5xl animate-logo-reveal">
+        The Watch Vault
+      </h1>
+
+      <div className="mt-5 h-[1.5px] w-28 bg-gradient-to-r from-transparent via-[#C49B66] to-transparent animate-gold-line" />
+    </div>
+  );
+};
 
 const ProtectedAdminRoute = () => {
   const token = localStorage.getItem('adminToken');
@@ -39,40 +89,52 @@ const ProtectedAdminRoute = () => {
 };
 
 function App() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [location.pathname]);
+
   return (
-    <Routes>
-      {/* Customer Storefront Routes */}
-      <Route
-        path="/"
-        element={
-          <>
-            <Navbar />
-            <Hero />
-            <FeaturedCollection />
-            <Footer />
-          </>
-        }
-      />
-      <Route path="/shop-collection" element={<Shopcollection />} />
-      <Route path="/product-details/:id" element={<ProductDetails />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/order-success" element={<OrderSuccess />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+    <>
+      <FirstVisitSplash />
 
-      {/* Public Admin Login Route */}
-      <Route path="/admin/login" element={<AdminLogin />} />
+      <div key={location.pathname} className="animate-page-enter">
+        <Routes>
+          {/* Customer Storefront Routes */}
+          <Route
+            path="/"
+            element={
+              <>
+                <Navbar />
+                <Hero />
+                <FeaturedCollection />
+                <Footer />
+              </>
+            }
+          />
+          <Route path="/shop-collection" element={<Shopcollection />} />
+          <Route path="/product-details/:id" element={<ProductDetails />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
 
-      {/* Protected Admin Routes */}
-      <Route element={<ProtectedAdminRoute />}>
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/inventory" element={<AdminInventory />} />
-        <Route path="/admin/products/:id" element={<AdminProductEdit />} />
-        <Route path="/admin/recent-orders" element={<RecentOrders />} />
-      </Route>
-    </Routes>
+          {/* Public Admin Login Route */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Protected Admin Routes */}
+          <Route element={<ProtectedAdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/inventory" element={<AdminInventory />} />
+            <Route path="/admin/products/:id" element={<AdminProductEdit />} />
+            <Route path="/admin/recent-orders" element={<RecentOrders />} />
+          </Route>
+        </Routes>
+      </div>
+    </>
   );
 }
 

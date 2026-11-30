@@ -1,28 +1,46 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import heroImage from '../assets/LuxuryGoldChronographWatch.png';
+
 const Hero = () => {
   return (
     <section className="w-full bg-[#F3EBE0] min-h-[550px] flex items-center relative overflow-hidden">
       <div className="w-full max-w-7xl mx-auto pl-8 md:pl-16 pr-0 grid grid-cols-1 md:grid-cols-2 items-center h-full">
         
-        {/* Left Content: Text & Call to Action */}
+        {/* Left Content: Staggered Text & Call to Action */}
         <div className="py-16 md:py-24 z-10 pr-8">
-          <p className="text-[#C19B68] text-[11px] md:text-xs font-bold tracking-[0.25em] uppercase mb-4">
+          <p
+            style={{ animationDelay: '0.1s' }}
+            className="text-[#C19B68] text-[11px] md:text-xs font-bold tracking-[0.25em] uppercase mb-4 animate-fade-up"
+          >
             Premium Watches - Authentic - Global
           </p>
           
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif text-[#2D3332] leading-[1.15] mb-5">
+          <h1
+            style={{ animationDelay: '0.25s' }}
+            className="text-4xl md:text-5xl lg:text-6xl font-serif text-[#2D3332] leading-[1.15] mb-5 animate-fade-up"
+          >
             Timeless Elegance <br /> On Your Wrist
           </h1>
           
-          <p className="text-gray-500 text-sm md:text-base mb-8 max-w-sm">
-            Luxury isn't just a style, it's a statement.
+          <p
+            style={{ animationDelay: '0.4s' }}
+            className="text-gray-500 text-sm md:text-base mb-8 max-w-sm animate-fade-up"
+          >
+            Luxury isn&apos;t just a style, it&apos;s a statement.
           </p>
           
-          <a  href="/shop-collection" className="bg-[#C49B66] hover:bg-[#B08A58] text-white px-7 py-2.5 rounded text-sm font-medium transition-colors w-fit flex items-center gap-2 shadow-sm">
-            Shop Collection
-            <span className="text-base leading-none">&rarr;</span>
-          </a>
+          <div style={{ animationDelay: '0.55s' }} className="animate-fade-up">
+            <Link
+              to="/shop-collection"
+              className="group bg-[#C49B66] hover:bg-[#B08A58] text-white px-7 py-3 rounded text-sm font-medium transition-all duration-300 w-fit flex items-center gap-2 shadow-sm hover:shadow-md active:scale-[0.98]"
+            >
+              <span>Shop Collection</span>
+              <span className="text-base leading-none transition-transform duration-300 group-hover:translate-x-1">
+                &rarr;
+              </span>
+            </Link>
+          </div>
         </div>
 
         {/* Right Content: Hero Image */}
@@ -30,18 +48,9 @@ const Hero = () => {
           <img 
             src={heroImage} 
             alt="Luxury Watch in Box" 
-            className="w-full h-full object-cover object-left"
+            className="w-full h-full object-cover object-left transition-transform duration-1000 ease-out scale-100 hover:scale-[1.02]"
           />
         </div>
-        
-        {/* Mobile Image Fallback (Inline) */}
-        {/* <div className="w-full h-64 md:hidden block">
-          <img 
-             src={heroImage}  
-            alt="Luxury Watch in Box" 
-            className="w-full h-full object-cover object-center"
-          />
-        </div> */}
       </div>
     </section>
   );

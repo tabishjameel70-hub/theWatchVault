@@ -1,1 +1,79 @@
 @import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #faf9f6;
+    color: #1c2020;
+    overflow-x: hidden;
+  }
+}
+
+/* First-visit logo reveal & entrance animations */
+@keyframes logoReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+    letter-spacing: 0.35em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: 0.12em;
+  }
+}
+
+@keyframes goldLineExpand {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeUpSlow {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-logo-reveal {
+  animation: logoReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-gold-line {
+  transform-origin: center;
+  animation: goldLineExpand 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+.animate-fade-up {
+  animation: fadeUpSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page-enter {
+  animation: pageFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
