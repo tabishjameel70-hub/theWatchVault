@@ -26,6 +26,13 @@ const AdminDashboard = () => {
     Authorization: `Bearer ${localStorage.getItem('adminToken')}`
   });
 
+  const handleUnauthorized = (err) => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('adminToken');
+      window.location.replace('/login');
+    }
+  };
+
   const fetchProducts = async () => {
     try {
       const response = await axios.get(`${API_URL}/api/admin/products`, {
@@ -34,6 +41,7 @@ const AdminDashboard = () => {
       setProductList(response.data.data || []);
     } catch (err) {
       console.error('Failed to fetch products:', err);
+      handleUnauthorized(err);
     }
   };
 
@@ -46,6 +54,7 @@ const AdminDashboard = () => {
       setOrders(response.data.data || []);
     } catch (err) {
       console.error('Failed to fetch orders:', err);
+      handleUnauthorized(err);
     } finally {
       setIsLoading(false);
     }
@@ -112,6 +121,7 @@ const AdminDashboard = () => {
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       console.error(err);
+      handleUnauthorized(err);
       const serverMsg = err.response?.data?.message || 'Failed to create product';
       const detailMsg = err.response?.data?.error;
       setError(detailMsg ? `${serverMsg}: ${detailMsg}` : serverMsg);
@@ -188,7 +198,7 @@ const AdminDashboard = () => {
             <a
               href="/admin/dashboard"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg bg-[#C49B66] px-4 py-3 text-sm font-medium text-white transition-colors"
+              className="flex min-h-11 items-center gap-3 rounded-lg bg-[#C49B66] px-4 py-3 text-sm font-medium text-white transition-colors"
             >
               <span className="w-5 text-center text-lg" aria-hidden="true">📊</span>
               <span>Dashboard</span>
@@ -196,7 +206,7 @@ const AdminDashboard = () => {
             <a
               href="/admin/inventory"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
             >
               <span className="w-5 text-center text-lg" aria-hidden="true">📦</span>
               <span>Inventory</span>
@@ -204,7 +214,7 @@ const AdminDashboard = () => {
             <a
               href="/admin/recent-orders"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
+              className="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
             >
               <span className="w-5 text-center text-lg" aria-hidden="true">🛍️</span>
               <span>Recent Orders</span>
@@ -217,9 +227,9 @@ const AdminDashboard = () => {
             type="button"
             onClick={() => {
               localStorage.removeItem('adminToken');
-              window.location.href = '/login';
+              window.location.replace('/login');
             }}
-            className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-sm text-gray-400 transition-colors hover:bg-gray-800/60 hover:text-white"
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-sm text-gray-400 transition-colors hover:bg-gray-800/60 hover:text-white"
           >
             <span aria-hidden="true">↪</span>
             <span>Logout</span>
@@ -410,7 +420,7 @@ const AdminDashboard = () => {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="mt-2 min-h-[44px] w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-2 min-h-11 w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isLoading ? 'Saving Product...' : 'Save Product'}
                   </button>

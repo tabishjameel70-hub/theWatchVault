@@ -126,7 +126,7 @@ app.post('/api/admin/login', async (req, res) => {
         res.cookie('superAdminToken', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict'
+            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict'
         });
         // 3. Send success JSON back to React (React will handle the navigation to /admin)
         return res.status(200).json({
@@ -184,7 +184,7 @@ app.post('/api/signup', async (req, res) => {
     }
 });
 // product listing
-app.get('/api/admin/products', async (req, res) => {
+app.get('/api/admin/products', isAdmin, async (req, res) => {
     try {
         const products = await Product.find({}).sort({ _id: -1 });
         return res.status(200).json({
@@ -192,91 +192,91 @@ app.get('/api/admin/products', async (req, res) => {
             data: products
         });
     } catch (error) {
-        console.error("Error fetching products:", error);
+        console.error('Error fetching products:', error);
         return res.status(500).json({
             success: false,
-            message: "Failed to fetch products"
+            message: 'Failed to fetch products'
         });
     }
-})
+});
 app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), async (req, res) => {
-  try {
-    const {
-      productName,
-      category,
-      price,
-      description,
-      stockQuantity
-    } = req.body;
+    try {
+        const {
+            productName,
+            category,
+            price,
+            description,
+            stockQuantity
+        } = req.body;
 
-    const productFile = req.file;
+        const productFile = req.file;
 
-    if (!productName?.trim() || !category?.trim() || !price || !description?.trim() || !productFile) {
-      return res.status(400).json({
-        success: false,
-        message: 'productName, category, price, description, and productImages are required.'
-      });
+        if (!productName?.trim() || !category?.trim() || !price || !description?.trim() || !productFile) {
+            return res.status(400).json({
+                success: false,
+                message: 'productName, category, price, description, and productImages are required.'
+            });
+        }
+
+        if (!productFile.buffer) {
+            return res.status(500).json({
+                success: false,
+                message: 'Server upload configuration error',
+                error: 'File buffer missing. Ensure Multer is using multer.memoryStorage().'
+            });
+        }
+
+        const parsedPrice = Number(price);
+        const parsedStock = stockQuantity !== undefined && stockQuantity !== '' ? Number(stockQuantity) : 0;
+
+        if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Price must be a valid positive number.'
+            });
+        }
+
+        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Stock quantity must be 0 or greater.'
+            });
+        }
+
+        const uploadResult = await uploadToCloudinary(productFile.buffer);
+        const imagePath = uploadResult?.secure_url;
+
+        if (!imagePath) {
+            return res.status(500).json({
+                success: false,
+                message: 'Failed to upload image to Cloudinary',
+                error: 'No secure_url returned from upload helper.'
+            });
+        }
+
+        const createProduct = await Product.create({
+            productName: productName.trim(),
+            category: category.trim(),
+            price: parsedPrice,
+            description: description.trim(),
+            stockQuantity: parsedStock,
+            productImages: [imagePath]
+        });
+
+        return res.status(201).json({
+            success: true,
+            data: createProduct,
+            message: 'Product created successfully'
+        });
+    } catch (err) {
+        console.error('Error creating product:', err);
+        const statusCode = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
+        return res.status(statusCode).json({
+            success: false,
+            message: 'Failed to create product',
+            error: err.message
+        });
     }
-
-    if (!productFile.buffer) {
-      return res.status(500).json({
-        success: false,
-        message: 'Server upload configuration error',
-        error: 'File buffer missing. Ensure Multer is using multer.memoryStorage().'
-      });
-    }
-
-    const parsedPrice = Number(price);
-    const parsedStock = stockQuantity !== undefined && stockQuantity !== '' ? Number(stockQuantity) : 0;
-
-    if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Price must be a valid positive number.'
-      });
-    }
-
-    if (Number.isNaN(parsedStock) || parsedStock < 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Stock quantity must be 0 or greater.'
-      });
-    }
-
-    const uploadResult = await uploadToCloudinary(productFile.buffer);
-    const imagePath = uploadResult?.secure_url;
-
-    if (!imagePath) {
-      return res.status(500).json({
-        success: false,
-        message: 'Failed to upload image to Cloudinary',
-        error: 'No secure_url returned from upload helper.'
-      });
-    }
-
-    const createProduct = await Product.create({
-      productName: productName.trim(),
-      category: category.trim(),
-      price: parsedPrice,
-      description: description.trim(),
-      stockQuantity: parsedStock,
-      productImages: [imagePath]
-    });
-
-    return res.status(201).json({
-      success: true,
-      data: createProduct,
-      message: 'Product created successfully'
-    });
-  } catch (err) {
-    console.error('Error creating product:', err);
-    const statusCode = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
-    return res.status(statusCode).json({
-      success: false,
-      message: 'Failed to create product',
-      error: err.message
-    });
-  }
 });
 app.get('/api/admin/products/:id', isAdmin, async (req, res) => {
     try {
@@ -314,7 +314,8 @@ app.put('/api/admin/products/:id', isAdmin, upload.single('productImages'), asyn
 
         // ONLY update the image path if a new file was actually uploaded
         if (req.file) {
-            updatedData.productImages = [`/images/${req.file.filename}`];
+            const uploadResult = await uploadToCloudinary(req.file.buffer);
+            updatedData.productImages = [uploadResult.secure_url];
         }
 
         // Find and update in ONE single step
@@ -510,8 +511,8 @@ app.post('/api/check-out', async (req, res) => {
             const fullImageUrl = rawImage.startsWith('http')
                 ? rawImage
                 : rawImage
-                ? `${process.env.BACKEND_URL || 'http://localhost:5000'}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`
-                : '';
+                    ? `${process.env.BACKEND_URL || 'http://localhost:5000'}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`
+                    : '';
 
             verifiedEmailItems.push({
                 name: product.productName,
