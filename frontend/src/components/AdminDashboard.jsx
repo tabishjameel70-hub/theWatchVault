@@ -14,7 +14,7 @@ const AdminDashboard = () => {
     description: ''
   });
 
-  const [productImage, setProductImage] = useState(null);
+  const [productMedia, setProductMedia] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -29,7 +29,7 @@ const AdminDashboard = () => {
   const handleUnauthorized = (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('adminToken');
-      window.location.replace('/login');
+      window.location.replace('/admin/login');
     }
   };
 
@@ -70,10 +70,27 @@ const AdminDashboard = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImageChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setProductImage(e.target.files[0]);
+  const handleMediaChange = (e) => {
+    if (!e.target.files) return;
+    const selectedFiles = Array.from(e.target.files);
+
+    if (selectedFiles.length > 4) {
+      setError('You can upload up to 4 files total (e.g., 3 images + 1 video).');
+      e.target.value = '';
+      setProductMedia([]);
+      return;
     }
+
+    const hasAtLeastOneImage = selectedFiles.some((f) => f.type.startsWith('image/'));
+    if (!hasAtLeastOneImage) {
+      setError('Please include at least 1 cover image along with any video.');
+      e.target.value = '';
+      setProductMedia([]);
+      return;
+    }
+
+    setError('');
+    setProductMedia(selectedFiles);
   };
 
   const handleSubmit = async (e) => {
@@ -82,8 +99,8 @@ const AdminDashboard = () => {
     setError('');
     setSuccess('');
 
-    if (!productImage) {
-      setError('Please select an image.');
+    if (productMedia.length === 0) {
+      setError('Please select at least 1 image.');
       setIsLoading(false);
       return;
     }
@@ -94,7 +111,10 @@ const AdminDashboard = () => {
     submissionData.append('price', formData.price);
     submissionData.append('description', formData.description.trim());
     submissionData.append('stockQuantity', formData.stockQuantity || '0');
-    submissionData.append('productImages', productImage);
+
+    productMedia.forEach((file) => {
+      submissionData.append('productImages', file);
+    });
 
     try {
       const response = await axios.post(
@@ -117,7 +137,7 @@ const AdminDashboard = () => {
         stockQuantity: '',
         description: ''
       });
-      setProductImage(null);
+      setProductMedia([]);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       console.error(err);
@@ -132,7 +152,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FDFDFB] font-sans text-gray-800 md:flex-row">
-      {/* Mobile Top Bar (< 768px) */}
+      {/* Mobile Top Bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-800 bg-[#1C2020] px-4 py-3.5 text-white shadow-md md:hidden">
         <div>
           <h1 className="font-serif text-lg font-semibold leading-tight text-white">
@@ -158,7 +178,7 @@ const AdminDashboard = () => {
         </button>
       </div>
 
-      {/* Mobile Backdrop Overlay */}
+      {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div
           onClick={() => setIsMobileMenuOpen(false)}
@@ -167,7 +187,7 @@ const AdminDashboard = () => {
         />
       )}
 
-      {/* Responsive Sidebar */}
+      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -227,7 +247,7 @@ const AdminDashboard = () => {
             type="button"
             onClick={() => {
               localStorage.removeItem('adminToken');
-              window.location.replace('/login');
+              window.location.replace('/admin/login');
             }}
             className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-sm text-gray-400 transition-colors hover:bg-gray-800/60 hover:text-white"
           >
@@ -275,16 +295,13 @@ const AdminDashboard = () => {
                     Create Product
                   </h3>
                   <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                    Add a watch to your store catalogue.
+                    Add a watch with up to 3 images and 1 video.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label
-                      htmlFor="productName"
-                      className="mb-1.5 block text-xs font-medium text-gray-600"
-                    >
+                    <label htmlFor="productName" className="mb-1.5 block text-xs font-medium text-gray-600">
                       Product Name *
                     </label>
                     <input
@@ -301,10 +318,7 @@ const AdminDashboard = () => {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label
-                        htmlFor="category"
-                        className="mb-1.5 block text-xs font-medium text-gray-600"
-                      >
+                      <label htmlFor="category" className="mb-1.5 block text-xs font-medium text-gray-600">
                         Category *
                       </label>
                       <select
@@ -321,10 +335,7 @@ const AdminDashboard = () => {
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="price"
-                        className="mb-1.5 block text-xs font-medium text-gray-600"
-                      >
+                      <label htmlFor="price" className="mb-1.5 block text-xs font-medium text-gray-600">
                         Price (PKR) *
                       </label>
                       <input
@@ -343,10 +354,7 @@ const AdminDashboard = () => {
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="stockQuantity"
-                      className="mb-1.5 block text-xs font-medium text-gray-600"
-                    >
+                    <label htmlFor="stockQuantity" className="mb-1.5 block text-xs font-medium text-gray-600">
                       Stock Quantity
                     </label>
                     <input
@@ -363,10 +371,7 @@ const AdminDashboard = () => {
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="description"
-                      className="mb-1.5 block text-xs font-medium text-gray-600"
-                    >
+                    <label htmlFor="description" className="mb-1.5 block text-xs font-medium text-gray-600">
                       Description *
                     </label>
                     <textarea
@@ -382,26 +387,28 @@ const AdminDashboard = () => {
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="productImages"
-                      className="mb-1.5 block text-xs font-medium text-gray-600"
-                    >
-                      Product Image *
+                    <label htmlFor="productImages" className="mb-1.5 block text-xs font-medium text-gray-600">
+                      Product Images &amp; Video (Max 4 files, up to 4.5MB total) *
                     </label>
                     <input
                       ref={fileInputRef}
                       id="productImages"
                       name="productImages"
                       type="file"
-                      accept="image/*"
-                      onChange={handleImageChange}
+                      accept="image/*,video/*"
+                      multiple
+                      onChange={handleMediaChange}
                       required
                       className="w-full rounded-lg border border-gray-200 p-2 text-xs text-gray-500 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-medium file:text-gray-700 hover:file:bg-gray-200"
                     />
-                    {productImage && (
-                      <p className="mt-2 truncate text-xs text-gray-500">
-                        Selected: {productImage.name}
-                      </p>
+                    {productMedia.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-gray-500">
+                        {productMedia.map((file, idx) => (
+                          <li key={idx} className="truncate">
+                            {idx + 1}. {file.name} ({file.type.startsWith('video/') ? 'Video' : 'Image'})
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
 
@@ -422,7 +429,7 @@ const AdminDashboard = () => {
                     disabled={isLoading}
                     className="mt-2 min-h-11 w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {isLoading ? 'Saving Product...' : 'Save Product'}
+                    {isLoading ? 'Uploading Media & Saving...' : 'Save Product'}
                   </button>
                 </form>
               </section>
