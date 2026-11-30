@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 @layer base {
-  html {
+  html,
+  body {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    width: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -10,7 +13,6 @@
   body {
     background-color: #faf9f6;
     color: #1c2020;
-    overflow-x: hidden;
   }
 }
 
@@ -53,11 +55,9 @@
 @keyframes pageFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
