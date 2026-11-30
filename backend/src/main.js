@@ -244,7 +244,7 @@ app.post('/api/admin/productlisting', isAdmin, upload.array('productImages', 4),
     if (mediaUrls.length === 0) {
       return res.status(500).json({
         success: false,
-        message: 'Failed to upload media to Cloudinary'
+        message: 'Failed to upload media to Cloudinary!'
       });
     }
 
