@@ -100,23 +100,22 @@ const ProductDetails = () => {
   return (
     <div className="min-h-screen bg-[#faf9f6] py-12 px-4 sm:px-6 lg:px-8 font-sans flex items-center justify-center">
       <div className="max-w-5xl w-full bg-white shadow-2xl rounded-3xl overflow-hidden flex flex-col md:flex-row transition-all duration-500">
-
-        {/* Left: Product Image Area */}
-        <div className="md:w-1/2 bg-[#f4f1eb] relative flex items-center justify-center min-h-[400px] md:min-h-[600px] p-8 md:p-12">
+{/* Left: Product Image Area */}
+        <div className="md:w-1/2 bg-[#f4f1eb] relative flex items-center justify-center p-6 sm:p-8 md:p-12">
           {specificproductsList.productImages?.length > 0 ? (
-            <div className="relative w-full h-full rounded-2xl shadow-xl overflow-hidden group bg-white">
+            <div className="relative w-full aspect-square md:aspect-auto md:h-full md:min-h-[500px] rounded-2xl shadow-xl overflow-hidden group bg-white">
               <img
                 src={
                   specificproductsList.productImages[0].startsWith('http')
                     ? specificproductsList.productImages[0]
-                    : `http://localhost:3000${specificproductsList.productImages[0]}`
+                    : `${import.meta.env.VITE_API_URL}${specificproductsList.productImages[0]}`
                 }
                 alt={specificproductsList.name || 'Watch'}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
               />
             </div>
           ) : (
-            <div className="text-center bg-white w-full h-full rounded-2xl shadow-xl flex items-center justify-center">
+            <div className="text-center bg-white w-full aspect-square md:h-full md:min-h-[500px] rounded-2xl shadow-xl flex items-center justify-center">
               <span className="text-stone-400 font-serif italic text-lg">Image not available</span>
             </div>
           )}
