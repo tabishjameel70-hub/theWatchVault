@@ -200,43 +200,83 @@ app.get('/api/admin/products', async (req, res) => {
     }
 })
 app.post('/api/admin/productlisting', isAdmin, upload.single('productImages'), async (req, res) => {
+  try {
     const {
-        productName,
-        category,
-        price,
-        description,
-        stockQuantity
+      productName,
+      category,
+      price,
+      description,
+      stockQuantity
     } = req.body;
-    const productImages = req.file;
-    if (!productName || !category || !price || !description || !productImages) {
-        return res.status(400).json({
-            message: "productName, category, price, description, and productImages are required."
-        });
+
+    const productFile = req.file;
+
+    if (!productName?.trim() || !category?.trim() || !price || !description?.trim() || !productFile) {
+      return res.status(400).json({
+        success: false,
+        message: 'productName, category, price, description, and productImages are required.'
+      });
     }
-    try {
-        const uploadResult = await uploadToCloudinary(productImages.buffer);
-        const imagePath = uploadResult.secure_url;
-        const createProduct = await Product.create({
-            productName,
-            category,
-            price,
-            description,
-            stockQuantity,
-            productImages: [imagePath]
-        });
-        return res.status(201).json({
-            success: true,
-            data: createProduct,
-            message: "Product created successfully"
-        });
-    } catch (err) {
-        console.error("Error creating product:", err);
-        return res.status(500).json({
-            success: false,
-            message: "Failed to create product",
-            error: err.message
-        });
+
+    if (!productFile.buffer) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server upload configuration error',
+        error: 'File buffer missing. Ensure Multer is using multer.memoryStorage().'
+      });
     }
+
+    const parsedPrice = Number(price);
+    const parsedStock = stockQuantity !== undefined && stockQuantity !== '' ? Number(stockQuantity) : 0;
+
+    if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Price must be a valid positive number.'
+      });
+    }
+
+    if (Number.isNaN(parsedStock) || parsedStock < 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Stock quantity must be 0 or greater.'
+      });
+    }
+
+    const uploadResult = await uploadToCloudinary(productFile.buffer);
+    const imagePath = uploadResult?.secure_url;
+
+    if (!imagePath) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to upload image to Cloudinary',
+        error: 'No secure_url returned from upload helper.'
+      });
+    }
+
+    const createProduct = await Product.create({
+      productName: productName.trim(),
+      category: category.trim(),
+      price: parsedPrice,
+      description: description.trim(),
+      stockQuantity: parsedStock,
+      productImages: [imagePath]
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: createProduct,
+      message: 'Product created successfully'
+    });
+  } catch (err) {
+    console.error('Error creating product:', err);
+    const statusCode = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message: 'Failed to create product',
+      error: err.message
+    });
+  }
 });
 app.get('/api/admin/products/:id', isAdmin, async (req, res) => {
     try {
