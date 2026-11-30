@@ -184,7 +184,7 @@ app.post('/api/signup', async (req, res) => {
     }
 });
 // product listing
-app.get('/api/admin/products', isAdmin, async (req, res) => {
+app.get('/api/admin/products',  async (req, res) => {
     try {
         const products = await Product.find({}).sort({ _id: -1 });
         return res.status(200).json({
