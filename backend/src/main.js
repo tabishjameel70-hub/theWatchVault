@@ -35,7 +35,6 @@ app.use(async (req, res, next) => {
         next();
     } catch (error) {
         console.error('Database connection failed:', error);
-
         return res.status(503).json({
             success: false,
             message: 'Database connection unavailable'
@@ -60,32 +59,34 @@ app.use(async (req, res, next) => {
 // cloudinary logic
 // 1. Update Cloudinary helper to accept both images & videos ('auto')
 const uploadToCloudinary = (fileBuffer) => {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: 'watch-vault/products',
-        resource_type: 'auto'
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
-      }
-    );
-    stream.end(fileBuffer);
-  });
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: 'watch-vault/products',
+                resource_type: 'auto'
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error)
+                };
+                resolve(result);
+            }
+        );
+        stream.end(fileBuffer);
+    });
 };
 const storage = multer.memoryStorage();
 const fileFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only image and video files are allowed!'), false);
-  }
+    if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
+        cb(null, true);
+    } else {
+        cb(new Error('Only image and video files are allowed!'), false);
+    }
 };
 const upload = multer({
-  storage: multer.memoryStorage(),
-  fileFilter: fileFilter,
-  limits: { fileSize: 4.5 * 1024 * 1024 } // Stay within Vercel's 4.5MB payload limit
+    storage,
+    fileFilter: fileFilter,
+    limits: { fileSize: 50 * 1024 * 1024 } // Stay within Vercel's 4.5MB payload limit
 });
 app.use('/images', express.static(path.join(__dirname, 'public/uploads/images')));
 app.get('/', (req, res) => {
@@ -184,7 +185,7 @@ app.post('/api/signup', async (req, res) => {
     }
 });
 // product listing
-app.get('/api/admin/products',  async (req, res) => {
+app.get('/api/admin/products', async (req, res) => {
     try {
         const products = await Product.find({}).sort({ _id: -1 });
         return res.status(200).json({
@@ -201,82 +202,76 @@ app.get('/api/admin/products',  async (req, res) => {
 });
 // 3. Updated Product Listing Route (accepts up to 4 files: e.g., 3 images + 1 video)
 app.post('/api/admin/productlisting', isAdmin, upload.array('productImages', 4), async (req, res) => {
-  try {
-    const {
-      productName,
-      category,
-      price,
-      description,
-      stockQuantity
-    } = req.body;
+    try {
+        const {
+            productName,
+            category,
+            price,
+            description,
+            stockQuantity
+        } = req.body;
+        const productFiles = req.files;
+        if (!productName?.trim() || !category?.trim() || !price || !description?.trim() || !productFiles || productFiles.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'productName, category, price, description, and at least one product image are required.'
+            });
+        }
+        const parsedPrice = Number(price);
+        const parsedStock = stockQuantity !== undefined && stockQuantity !== '' ? Number(stockQuantity) : 0;
+        if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Price must be a valid positive number.'
+            });
+        }
+        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Stock quantity must be 0 or greater.'
+            });
+        }
+        // Upload all selected files to Cloudinary in parallel
+        const uploadPromises = productFiles.map((file) => uploadToCloudinary(file.buffer));
+        const uploadResults = await Promise.all(uploadPromises);
+        const mediaUrls = uploadResults.map((result) => result.secure_url).filter(Boolean);
 
-    const productFiles = req.files;
+        if (mediaUrls.length === 0) {
+            return res.status(500).json({
+                success: false,
+                message: 'Failed to upload media to Cloudinary!'
+            });
+        }
 
-    if (!productName?.trim() || !category?.trim() || !price || !description?.trim() || !productFiles || productFiles.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'productName, category, price, description, and at least one product image are required.'
-      });
+        // Ensure an image is always index 0 so homepage cards never render a video URL as an <img>
+        const sortedMedia = [
+            ...mediaUrls.filter((url) => !url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i)),
+            ...mediaUrls.filter((url) => url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i))
+        ];
+
+        const createProduct = await Product.create({
+            productName: productName.trim(),
+            category: category.trim(),
+            price: parsedPrice,
+            description: description.trim(),
+            stockQuantity: parsedStock,
+            productImages: sortedMedia
+        });
+
+        return res.status(201).json({
+            success: true,
+            data: createProduct,
+            message: 'Product created successfully'
+        });
+    } catch (err) {
+        console.error('Error creating product:', err);
+        const statusCode = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
+        return res.status(statusCode).json({
+            success: false,
+            message: 'Failed to create product',
+            error: err.message
+        });
     }
-
-    const parsedPrice = Number(price);
-    const parsedStock = stockQuantity !== undefined && stockQuantity !== '' ? Number(stockQuantity) : 0;
-
-    if (Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Price must be a valid positive number.'
-      });
-    }
-
-    if (Number.isNaN(parsedStock) || parsedStock < 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Stock quantity must be 0 or greater.'
-      });
-    }
-
-    // Upload all selected files to Cloudinary in parallel
-    const uploadPromises = productFiles.map((file) => uploadToCloudinary(file.buffer));
-    const uploadResults = await Promise.all(uploadPromises);
-    const mediaUrls = uploadResults.map((result) => result.secure_url).filter(Boolean);
-
-    if (mediaUrls.length === 0) {
-      return res.status(500).json({
-        success: false,
-        message: 'Failed to upload media to Cloudinary!'
-      });
-    }
-
-    // Ensure an image is always index 0 so homepage cards never render a video URL as an <img>
-    const sortedMedia = [
-      ...mediaUrls.filter((url) => !url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i)),
-      ...mediaUrls.filter((url) => url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i))
-    ];
-
-    const createProduct = await Product.create({
-      productName: productName.trim(),
-      category: category.trim(),
-      price: parsedPrice,
-      description: description.trim(),
-      stockQuantity: parsedStock,
-      productImages: sortedMedia
-    });
-
-    return res.status(201).json({
-      success: true,
-      data: createProduct,
-      message: 'Product created successfully'
-    });
-  } catch (err) {
-    console.error('Error creating product:', err);
-    const statusCode = err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500;
-    return res.status(statusCode).json({
-      success: false,
-      message: 'Failed to create product',
-      error: err.message
-    });
-  }
 });
 app.get('/api/admin/products/:id', isAdmin, async (req, res) => {
     try {
