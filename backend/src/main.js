@@ -7,8 +7,8 @@ const connectToDB = require('../config/db');
 const jwt = require('jsonwebtoken')
 const app = express();
 const path = require('path')
-const multer = require('multer');
-const cloudinary = require('../config/cloudinary');
+// const multer = require('multer');
+// const cloudinary = require('../config/cloudinary');
 const Cart = require('./models/Cart');
 const Order = require('./models/checkout')
 const bcrypt = require('bcrypt')
@@ -17,7 +17,6 @@ const cookieParser = require('cookie-parser');
 const emailService = require('./services/email')
 app.use(cookieParser());
 const cors = require('cors');
-const imageUploadPath = path.join(__dirname, 'public/uploads/images');
 const corsOptions = {
     origin: [
         process.env.FRONTEND_URL,
@@ -58,36 +57,36 @@ app.use(async (req, res, next) => {
 // });
 // cloudinary logic
 // 1. Update Cloudinary helper to accept both images & videos ('auto')
-const uploadToCloudinary = (fileBuffer) => {
-    return new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-            {
-                folder: 'watch-vault/products',
-                resource_type: 'auto'
-            },
-            (error, result) => {
-                if (error) {
-                    return reject(error)
-                };
-                resolve(result);
-            }
-        );
-        stream.end(fileBuffer);
-    });
-};
-const storage = multer.memoryStorage();
-const fileFilter = (req, file, cb) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
-        cb(null, true);
-    } else {
-        cb(new Error('Only image and video files are allowed!'), false);
-    }
-};
-const upload = multer({
-    storage,
-    fileFilter: fileFilter,
-    limits: { fileSize: 50 * 1024 * 1024 } // Stay within Vercel's 4.5MB payload limit
-});
+// const uploadToCloudinary = (fileBuffer) => {
+//     return new Promise((resolve, reject) => {
+//         const stream = cloudinary.uploader.upload_stream(
+//             {
+//                 folder: 'watch-vault/products',
+//                 resource_type: 'auto'
+//             },
+//             (error, result) => {
+//                 if (error) {
+//                     return reject(error)
+//                 };
+//                 resolve(result);
+//             }
+//         );
+//         stream.end(fileBuffer);
+//     });
+// };
+// const storage = multer.memoryStorage();
+// const fileFilter = (req, file, cb) => {
+//     if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
+//         cb(null, true);
+//     } else {
+//         cb(new Error('Only image and video files are allowed!'), false);
+//     }
+// };
+// const upload = multer({
+//     storage,
+//     fileFilter: fileFilter,
+//     limits: { fileSize: 50 * 1024 * 1024 } // Stay within Vercel's 4.5MB payload limit
+// });
 app.get('/', (req, res) => {
     res.send('Hello World!');
 });

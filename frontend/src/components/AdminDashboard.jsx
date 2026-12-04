@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { uploadFilesToCloudinary } from '../utils/uploadToCloudinary';
 import axios from 'axios';
 
 const AdminDashboard = () => {
@@ -105,21 +106,23 @@ const AdminDashboard = () => {
       return;
     }
 
-    const submissionData = new FormData();
-    submissionData.append('productName', formData.productName.trim());
-    submissionData.append('category', formData.category);
-    submissionData.append('price', formData.price);
-    submissionData.append('description', formData.description.trim());
-    submissionData.append('stockQuantity', formData.stockQuantity || '0');
-
-    productMedia.forEach((file) => {
-      submissionData.append('productImages', file);
-    });
-
     try {
+      // 1. Upload all selected images & videos directly to Cloudinary (bypasses Vercel 4.5MB limit)
+      const uploadedUrls = await uploadFilesToCloudinary(productMedia);
+
+      // 2. Send lightweight JSON payload with the Cloudinary URLs to Express
+      const payload = {
+        productName: formData.productName.trim(),
+        category: formData.category,
+        price: Number(formData.price),
+        description: formData.description.trim(),
+        stockQuantity: Number(formData.stockQuantity || 0),
+        productImages: uploadedUrls,
+      };
+
       const response = await axios.post(
         `${API_URL}/api/admin/productlisting`,
-        submissionData,
+        payload,
         {
           headers: getAuthHeaders()
         }
@@ -142,7 +145,7 @@ const AdminDashboard = () => {
     } catch (err) {
       console.error(err);
       handleUnauthorized(err);
-      const serverMsg = err.response?.data?.message || 'Failed to create product';
+      const serverMsg = err.response?.data?.message || err.message || 'Failed to create product';
       const detailMsg = err.response?.data?.error;
       setError(detailMsg ? `${serverMsg}: ${detailMsg}` : serverMsg);
     } finally {
@@ -388,7 +391,7 @@ const AdminDashboard = () => {
 
                   <div>
                     <label htmlFor="productImages" className="mb-1.5 block text-xs font-medium text-gray-600">
-                      Product Images &amp; Video (Max 4 files, up to 4.5MB total) *
+                  Product Images &amp; Video (Max 4 files: up to 3 images + 1 video) *
                     </label>
                     <input
                       ref={fileInputRef}
