@@ -22,7 +22,12 @@ export default function AdminPage() {
         try {
             setLoading(true);
             setError('');
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin-page`);
+            const token = localStorage.getItem('adminToken');
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin-page`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
             const rawData = response.data?.data || response.data;
             const admin = Array.isArray(rawData) ? rawData[0] : rawData;
 
@@ -99,9 +104,8 @@ export default function AdminPage() {
 
             {/* Sidebar */}
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${
-                    isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-                }`}
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                    }`}
             >
                 <div className="overflow-y-auto">
                     <div className="flex items-center justify-between border-b border-gray-700 p-5 lg:p-6">
@@ -131,10 +135,9 @@ export default function AdminPage() {
                                 to={item.to}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={({ isActive }) =>
-                                    `flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                                        isActive
-                                            ? 'bg-[#C49B66] text-white'
-                                            : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                                    `flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive
+                                        ? 'bg-[#C49B66] text-white'
+                                        : 'text-gray-300 hover:bg-gray-800 hover:text-white'
                                     }`
                                 }
                             >
