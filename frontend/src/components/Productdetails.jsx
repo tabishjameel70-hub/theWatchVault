@@ -386,7 +386,7 @@ const ProductDetails = () => {
                 return (
                   <Link
                     key={itemId}
-                    to={`/product/${itemId}`}
+                   to={`/product-details/${itemId}`}
                     className="group bg-white rounded-2xl border border-stone-200/70 overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col"
                   >
                     <div className="relative aspect-square bg-[#F3EFEA] overflow-hidden">
