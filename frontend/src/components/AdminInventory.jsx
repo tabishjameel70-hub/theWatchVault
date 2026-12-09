@@ -41,7 +41,7 @@ export default function AdminInventory() {
   <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-800 bg-[#1C2020] px-4 py-3.5 text-white shadow-md md:hidden">
     <div>
       <h1 className="font-serif text-lg font-semibold leading-tight text-white">
-        The Watch Vault
+     TheAnasWatchCo.
       </h1>
       <p className="text-[9px] uppercase tracking-[0.22em] text-[#C49B66]">
         Administration
@@ -82,7 +82,7 @@ export default function AdminInventory() {
       <div className="flex items-center justify-between border-b border-gray-700 p-5 lg:p-6">
         <div>
           <h1 className="font-serif text-xl font-semibold text-white">
-            The Watch Vault
+          TheAnasWatchCo.
           </h1>
           <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-[#C49B66]">
             Administration
@@ -150,7 +150,7 @@ export default function AdminInventory() {
       <header className="flex flex-col gap-4 border-b border-gray-100 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8 lg:px-10 lg:py-6">
         <div>
           <p className="text-[11px] uppercase tracking-[0.18em] text-[#B08A58] sm:text-xs">
-            The Watch Vault / Admin
+          TheAnasWatchCo. / Admin
           </p>
           <h2 className="mt-1 font-serif text-xl font-bold text-gray-900 sm:text-2xl">
             Inventory Management

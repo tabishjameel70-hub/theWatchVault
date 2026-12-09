@@ -113,7 +113,7 @@ const Navbar = () => {
       <nav className="fixed top-0 left-0 z-40 w-full flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 bg-[#FCFCF9]/95 backdrop-blur-md border-b border-gray-100">
         <a href="/" className="flex-shrink-0 cursor-pointer">
           <h1 className="text-xl sm:text-2xl tracking-wide font-serif text-gray-800 font-semibold">
-            TheWatchVault
+            TheAnasWatchCo.
           </h1>
         </a>
 

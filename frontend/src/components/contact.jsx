@@ -22,7 +22,7 @@ const About = () => {
             
             <div className="space-y-5 text-stone-500 text-sm md:text-base leading-relaxed">
               <p>
-                At The Watch Vault, we believe a timepiece is far more than a mere instrument to measure hours—it is a statement of heritage, precision, and personal legacy. Founded on an uncompromising passion for horological excellence, we bridge the gap between classic craftsmanship and modern sophistication.
+                At TheAnasWatchCo. we believe a timepiece is far more than a mere instrument to measure hours—it is a statement of heritage, precision, and personal legacy. Founded on an uncompromising passion for horological excellence, we bridge the gap between classic craftsmanship and modern sophistication.
               </p>
               <p>
                 Whether you are seeking a rare collector's edition to pass down through generations, or a daily symbol of refinement, our global sourcing network ensures that only the most exceptional, authentic watches make it into our vault. 

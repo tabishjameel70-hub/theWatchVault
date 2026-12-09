@@ -60,7 +60,7 @@ const AdminLogin = () => {
 
     {/* Header */}
     <div className="text-center mb-8">
-      <h1 className="text-3xl font-serif text-white font-semibold mb-2">The Watch Vault</h1>
+      <h1 className="text-3xl font-serif text-white font-semibold mb-2">TheAnasWatchCo.</h1>
       <p className="text-gray-400 text-sm">Secure Admin Portal</p>
     </div>
 

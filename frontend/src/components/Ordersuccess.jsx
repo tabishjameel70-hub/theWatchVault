@@ -28,7 +28,7 @@ const OrderSuccess = () => {
                     </div>
                     <h1 className="text-3xl md:text-4xl font-serif text-slate-900 tracking-tight mb-2">Order Confirmed!</h1>
                     <p className="text-slate-500 max-w-md">
-                        Thank you for shopping with The Watch Vault. Your order has been received and is being processed.
+                        Thank you for shopping with TheAnasWatchCo. Your order has been received and is being processed.
                     </p>
                 </div>
 

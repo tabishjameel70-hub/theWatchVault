@@ -13,7 +13,7 @@ const Footer = () => {
             <Link to="/" className="inline-block mb-6">
               {/* You can replace this text with an <img /> tag if you have an SVG logo */}
               <span className="text-2xl font-serif font-bold text-white tracking-wider">
-                The Watch Vault
+                TheAnasWatchCo.
               </span>
             </Link>
             <p className="text-stone-400 leading-relaxed font-light max-w-sm">
@@ -74,7 +74,7 @@ const Footer = () => {
         {/* Bottom Bar: Copyright Notice & Legal Links */}
         <div className="pt-8 border-t border-stone-800 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-light text-stone-500 tracking-wide">
           <p>
-            &copy; {currentYear} The Watch Vault. All rights reserved.
+            &copy; {currentYear} TheAnasWatchCo. All rights reserved.
           </p>
           <div className="flex space-x-8">
             <Link to="/privacy" className="hover:text-[#c19a6b] transition-colors">Privacy Policy</Link>

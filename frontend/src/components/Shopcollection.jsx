@@ -107,7 +107,7 @@ const Shop = () => {
       {/* Hero Text */}
       <div className="mx-auto max-w-3xl text-center">
         <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.25em] text-[#c19a6b] sm:mb-4 sm:text-xs">
-          The Watch Vault
+         TheAnasWatchCo.
         </span>
         <h1 className="mb-4 font-serif text-3xl text-white sm:mb-6 sm:text-4xl md:text-5xl">
           The Complete Collection

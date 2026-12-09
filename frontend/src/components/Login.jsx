@@ -126,7 +126,7 @@ const Login = () => {
     {/* ✨ Subtle Admin Portal Link ✨ */}
     <div className="mt-10 pt-6 border-t border-stone-100 text-center">
       <p className="text-[10px] text-stone-400 uppercase tracking-[0.2em] mb-3">
-        Secure Access • The Watch Vault
+        Secure Access • TheAnasWatchCo.
       </p>
       <div>
         <span className="text-xs text-stone-400">Authorized personnel only? </span>

@@ -261,7 +261,7 @@ const RecentOrders = () => {
       <header className="mb-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-[#B08A58]">
-            The Watch Vault / Admin
+          TheAnasWatchCo. / Admin
           </p>
           <h2 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
             Recent Orders

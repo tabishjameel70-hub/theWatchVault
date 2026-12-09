@@ -1,12 +1,17 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { uploadFilesToCloudinary } from '../utils/uploadToCloudinary';
 import axios from 'axios';
 
-const AdminDashboard = () => {
-  const [productsList, setProductList] = useState([]);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [orders, setOrders] = useState([]);
+const NAV_ITEMS = [
+  { to: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
+  { to: '/admin/inventory', label: 'Inventory', icon: '📦' },
+  { to: '/admin/recent-orders', label: 'Recent Orders', icon: '🛍️' },
+  { to: '/admin/admins', label: 'Admins', icon: '🛡️' },
+];
 
+const AdminDashboard = () => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [formData, setFormData] = useState({
     productName: '',
     category: "Men's",
@@ -16,7 +21,7 @@ const AdminDashboard = () => {
   });
 
   const [productMedia, setProductMedia] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -33,38 +38,6 @@ const AdminDashboard = () => {
       window.location.replace('/admin/login');
     }
   };
-
-  const fetchProducts = async () => {
-    try {
-      const response = await axios.get(`${API_URL}/api/admin/products`, {
-        headers: getAuthHeaders()
-      });
-      setProductList(response.data.data || []);
-    } catch (err) {
-      console.error('Failed to fetch products:', err);
-      handleUnauthorized(err);
-    }
-  };
-
-  const fetchOrders = async () => {
-    try {
-      setIsLoading(true);
-      const response = await axios.get(`${API_URL}/api/orders`, {
-        headers: getAuthHeaders()
-      });
-      setOrders(response.data.data || []);
-    } catch (err) {
-      console.error('Failed to fetch orders:', err);
-      handleUnauthorized(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-    fetchOrders();
-  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -96,21 +69,19 @@ const AdminDashboard = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError('');
     setSuccess('');
 
     if (productMedia.length === 0) {
       setError('Please select at least 1 image.');
-      setIsLoading(false);
+      setIsSubmitting(false);
       return;
     }
 
     try {
-      // 1. Upload all selected images & videos directly to Cloudinary (bypasses Vercel 4.5MB limit)
       const uploadedUrls = await uploadFilesToCloudinary(productMedia);
 
-      // 2. Send lightweight JSON payload with the Cloudinary URLs to Express
       const payload = {
         productName: formData.productName.trim(),
         category: formData.category,
@@ -120,19 +91,13 @@ const AdminDashboard = () => {
         productImages: uploadedUrls,
       };
 
-      const response = await axios.post(
+      await axios.post(
         `${API_URL}/api/admin/productlisting`,
         payload,
-        {
-          headers: getAuthHeaders()
-        }
+        { headers: getAuthHeaders() }
       );
 
       setSuccess('Product created successfully!');
-      if (response.data?.data) {
-        setProductList((prev) => [response.data.data, ...prev]);
-      }
-
       setFormData({
         productName: '',
         category: "Men's",
@@ -149,7 +114,7 @@ const AdminDashboard = () => {
       const detailMsg = err.response?.data?.error;
       setError(detailMsg ? `${serverMsg}: ${detailMsg}` : serverMsg);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -159,7 +124,7 @@ const AdminDashboard = () => {
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-800 bg-[#1C2020] px-4 py-3.5 text-white shadow-md md:hidden">
         <div>
           <h1 className="font-serif text-lg font-semibold leading-tight text-white">
-            The Watch Vault
+            TheAnasWatchCo.
           </h1>
           <p className="text-[9px] uppercase tracking-[0.22em] text-[#C49B66]">
             Administration
@@ -200,7 +165,7 @@ const AdminDashboard = () => {
           <div className="flex items-center justify-between border-b border-gray-700 p-5 lg:p-6">
             <div>
               <h1 className="font-serif text-xl font-semibold text-white">
-                The Watch Vault
+                TheAnasWatchCo.
               </h1>
               <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-[#C49B66]">
                 Administration
@@ -218,30 +183,25 @@ const AdminDashboard = () => {
           </div>
 
           <nav className="mt-5 space-y-1.5 px-3 lg:mt-6 lg:space-y-2 lg:px-4">
-            <a
-              href="/admin/dashboard"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-11 items-center gap-3 rounded-lg bg-[#C49B66] px-4 py-3 text-sm font-medium text-white transition-colors"
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">📊</span>
-              <span>Dashboard</span>
-            </a>
-            <a
-              href="/admin/inventory"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">📦</span>
-              <span>Inventory</span>
-            </a>
-            <a
-              href="/admin/recent-orders"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-800 hover:text-white"
-            >
-              <span className="w-5 text-center text-lg" aria-hidden="true">🛍️</span>
-              <span>Recent Orders</span>
-            </a>
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#C49B66] text-white'
+                      : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                  }`
+                }
+              >
+                <span className="w-5 text-center text-lg" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
           </nav>
         </div>
 
@@ -266,7 +226,7 @@ const AdminDashboard = () => {
           <header className="flex flex-col gap-4 border-b border-gray-100 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8 lg:px-10 lg:py-6">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#B08A58] sm:text-xs">
-                The Watch Vault / Admin
+                TheAnasWatchCo. / Admin
               </p>
               <h2 className="mt-1 font-serif text-xl font-bold text-gray-900 sm:text-2xl">
                 Dashboard
@@ -391,7 +351,7 @@ const AdminDashboard = () => {
 
                   <div>
                     <label htmlFor="productImages" className="mb-1.5 block text-xs font-medium text-gray-600">
-                  Product Images &amp; Video (Max 4 files: up to 3 images + 1 video) *
+                      Product Images &amp; Video (Max 4 files: up to 3 images + 1 video) *
                     </label>
                     <input
                       ref={fileInputRef}
@@ -429,10 +389,10 @@ const AdminDashboard = () => {
 
                   <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                     className="mt-2 min-h-11 w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {isLoading ? 'Uploading Media & Saving...' : 'Save Product'}
+                    {isSubmitting ? 'Uploading Media & Saving...' : 'Save Product'}
                   </button>
                 </form>
               </section>
