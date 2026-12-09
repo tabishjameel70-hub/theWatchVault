@@ -1286,19 +1286,29 @@ app.delete('/api/orders/:id', isAdmin, async (req, res) => {
         });
     }
 });
-app.get('/api/admin-page', isAdmin, async(req,res)=>{
-    const Admin = await Admin.findOne({email: req.admin.email});
-    if(!Admin){
-        return res.status(401).json({
-            message: "Admin not found",
-             success: false
+app.get('/api/admin-page', isAdmin, async (req, res) => {
+    try {
+        const Admin = await Admin.findOne({ email: req.admin.email });
+        if (!Admin) {
+            return res.status(401).json({
+                message: "Admin not found",
+                data: [],
+                success: false
+            })
+        }
+        res.status(200).json({
+            message: ".....",
+            success: true,
+            data: Admin
         })
+    } catch (error) {
+        console.error('Admin details loading error:', error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to get Admin details. Please check the data.",
+            error: error.message
+        });
     }
-    res.status(200).json({
-        message: "hello admin",
-        success: true,
-        data: Admin
-    })
 })
 async function isAdmin(req, res, next) {
     try {

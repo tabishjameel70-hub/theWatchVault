@@ -20,7 +20,8 @@ export default function AdminPage() {
             setLoading(true);
             setError('');
             const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin-page`);
-            setAdminData(response.data.data || []);
+            const data = response.data.data || response.data || [];
+            setAdminData(data)
         } catch (error) {
             setError(error, "admin data not found..");
             setAdminData([]);
@@ -180,7 +181,7 @@ export default function AdminPage() {
                                     <input
                                         id="email"
                                         name="email"
-                                        value={fetchAdminData.email}
+                                        value={adminData.email}
                                         type="email"
                                         placeholder="admin@theanaswatchco.shop"
                                         required
