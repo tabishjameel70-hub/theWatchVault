@@ -17,6 +17,7 @@ import Contact from './components/contact';
 import Login from './components/Login';
 import Signup from './components/sigin';
 import Shopcollection from './components/Shopcollection';
+import AdminPage from './components/adminpage';
 
 const FirstVisitSplash = () => {
   const [visible, setVisible] = useState(() => {
@@ -131,6 +132,8 @@ function App() {
             <Route path="/admin/inventory" element={<AdminInventory />} />
             <Route path="/admin/products/:id" element={<AdminProductEdit />} />
             <Route path="/admin/recent-orders" element={<RecentOrders />} />
+            <Route path="/admin/admin-page" element={<AdminPage />} />
+
           </Route>
         </Routes>
       </div>
