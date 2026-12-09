@@ -24,6 +24,7 @@ const ProductDetails = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [addingToCart, setAddingToCart] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
   const [error, setError] = useState('');
 
   const resolveMediaUrl = (raw = '') =>
@@ -91,24 +92,42 @@ const ProductDetails = () => {
     }
   }, [id]);
 
+  const addItemToCart = async () => {
+    await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/cart-product/${id}`,
+      {},
+      {
+        headers: {
+          'session-id': getSessionId()
+        }
+      }
+    );
+    window.dispatchEvent(new Event('cartUpdated'));
+  };
+
   const handleAddToCart = async () => {
     try {
       setAddingToCart(true);
-      await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/cart-product/${id}`,
-        {},
-        {
-          headers: {
-            'session-id': getSessionId()
-          }
-        }
-      );
+      await addItemToCart();
       navigate('/');
     } catch (err) {
       console.error('Failed to add to cart', err);
-      alert('Could not add product to cart. Please try again.');
+      alert(err.response?.data?.message || 'Could not add product to cart. Please try again.');
     } finally {
       setAddingToCart(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    try {
+      setBuyingNow(true);
+      await addItemToCart();
+      navigate('/checkout');
+    } catch (err) {
+      console.error('Failed to proceed to checkout', err);
+      alert(err.response?.data?.message || 'Could not proceed to checkout. Please try again.');
+    } finally {
+      setBuyingNow(false);
     }
   };
 
@@ -307,11 +326,11 @@ const ProductDetails = () => {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                disabled={!inStock || addingToCart}
+                disabled={!inStock || addingToCart || buyingNow}
                 onClick={handleAddToCart}
-                className={`flex-1 py-3.5 px-6 text-xs font-bold uppercase tracking-[0.16em] transition-all duration-200 rounded-xl shadow-sm ${
+                className={`flex-1 py-3.5 px-6 text-xs font-bold uppercase tracking-[0.16em] transition-all duration-200 rounded-xl ${
                   inStock
-                    ? 'bg-[#1C2020] text-white hover:bg-[#C49B66] active:scale-[0.99]'
+                    ? 'border border-[#1C2020] bg-white text-[#1C2020] hover:bg-stone-100 active:scale-[0.99]'
                     : 'bg-stone-200 text-stone-400 cursor-not-allowed'
                 }`}
               >
@@ -321,6 +340,17 @@ const ProductDetails = () => {
                   ? 'Add to Cart'
                   : 'Currently Unavailable'}
               </button>
+
+              {inStock && (
+                <button
+                  type="button"
+                  disabled={addingToCart || buyingNow}
+                  onClick={handleBuyNow}
+                  className="flex-1 py-3.5 px-6 text-xs font-bold uppercase tracking-[0.16em] transition-all duration-200 rounded-xl shadow-sm bg-[#1C2020] text-white hover:bg-[#C49B66] active:scale-[0.99] disabled:opacity-60"
+                >
+                  {buyingNow ? 'Processing...' : 'Buy Now'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -356,7 +386,7 @@ const ProductDetails = () => {
                 return (
                   <Link
                     key={itemId}
-                    to={`/product/${itemId}`} // Adjust route path if your App.jsx uses a different URL
+                    to={`/product/${itemId}`}
                     className="group bg-white rounded-2xl border border-stone-200/70 overflow-hidden shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col"
                   >
                     <div className="relative aspect-square bg-[#F3EFEA] overflow-hidden">
