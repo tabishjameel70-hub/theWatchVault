@@ -1321,21 +1321,18 @@ app.put('/api/change-password', isAdmin, async (req, res) => {
                 message: 'Both current and new passwords are required.',
             });
         }
-
         if (newPassword.length < 6) {
             return res.status(400).json({
                 success: false,
                 message: 'New password must be at least 6 characters long.',
             });
         }
-
         if (oldPassword === newPassword) {
             return res.status(400).json({
                 success: false,
                 message: 'New password must be different from your current password.',
             });
         }
-
         const admin = await Admin.findById(req.admin._id).select('+password');
         if (!admin) {
             return res.status(404).json({
