@@ -178,7 +178,7 @@ const ProductDetails = () => {
           </div>
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={'/'}
             className="shrink-0 font-medium text-stone-600 hover:text-[#1C2020] transition-colors"
           >
             ← Back
