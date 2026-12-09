@@ -265,10 +265,10 @@ export default function AdminPage() {
 
                                 <a
                                   href='/changepassword'  
-                                    disabled={loading || submitting}
+                     
                                     className="mt-2 min-h-[44px] w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    {submitting ? 'Updating...' : 'Change Password'}
+                                    changepassword?
                                 </a>
                             </form>
                         </div>
