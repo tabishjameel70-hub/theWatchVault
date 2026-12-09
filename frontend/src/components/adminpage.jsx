@@ -236,7 +236,7 @@ export default function AdminPage() {
                             <input
                                 id="adminName"
                                 name="adminName"
-                                value={adminName || 'Anas Iftikhar'}
+                                value='Anas Iftikhar'
                                 readOnly
                                 type="text"
                                 className="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-base text-gray-700 outline-none sm:text-sm"
