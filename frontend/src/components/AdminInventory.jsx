@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
   { to: '/admin/inventory', label: 'Inventory', icon: '📦' },
   { to: '/admin/recent-orders', label: 'Recent Orders', icon: '🛍️' },
-  { to: '/admin/admins', label: 'Admins', icon: '🛡️' },
+  { to: '/admin/admin-page', label: 'Admins', icon: '🛡️' },
 ];
 
 export default function AdminInventory() {
