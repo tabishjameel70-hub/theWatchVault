@@ -1352,7 +1352,8 @@ app.put('/api/change-password', isAdmin, async (req, res) => {
             });
         }
 
-        admin.password = await bcrypt.hash(newPassword, 10);
+        // Let the Admin schema's pre('save') hook hash newPassword once
+        admin.password = newPassword;
         await admin.save();
 
         return res.status(200).json({
