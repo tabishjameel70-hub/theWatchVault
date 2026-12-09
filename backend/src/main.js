@@ -1288,9 +1288,9 @@ app.delete('/api/orders/:id', isAdmin, async (req, res) => {
 });
 app.get('/api/admin-page', isAdmin, async (req, res) => {
     try {
-        const Admin = await Admin.findOne({ email: req.admin.email });
-        console.log(Admin)
-        if (!Admin) {
+        const admin = await Admin.findOne({ email: req.admin.email });
+        console.log(admin)
+        if (!admin) {
             return res.status(401).json({
                 message: "Admin not found",
                 data: [],
@@ -1300,7 +1300,7 @@ app.get('/api/admin-page', isAdmin, async (req, res) => {
         res.status(200).json({
             message: ".....",
             success: true,
-            data: Admin
+            data: admin
         })
     } catch (error) {
         console.error('Admin details loading error:', error);
