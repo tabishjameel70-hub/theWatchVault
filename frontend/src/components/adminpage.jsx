@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import axios from 'axios';
-import { useEffect } from 'react';
 
 const NAV_ITEMS = [
     { to: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
@@ -12,26 +11,55 @@ const NAV_ITEMS = [
 
 export default function AdminPage() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [adminData, setAdminData] = useState([]);
-    const [error, setError] = useState(false);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
     const fetchAdminData = async () => {
         try {
             setLoading(true);
             setError('');
             const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/admin-page`);
-            const data = response.data.data || response.data || [];
-            setAdminData(data)
-        } catch (error) {
-            setError(error, "admin data not found..");
-            setAdminData([]);
+            const rawData = response.data?.data || response.data;
+            const admin = Array.isArray(rawData) ? rawData[0] : rawData;
+
+            if (admin?.email) {
+                setEmail(admin.email);
+            }
+        } catch (err) {
+            setError(err.response?.data?.message || 'Admin data not found.');
         } finally {
             setLoading(false);
         }
-    }
-    useEffect(()=>{
-        fetchAdminData()
-    },[])
+    };
+
+    useEffect(() => {
+        fetchAdminData();
+    }, []);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+
+        try {
+            setSubmitting(true);
+            await axios.put(`${import.meta.env.VITE_API_URL}/api/admin-page`, {
+                email,
+                password,
+            });
+            setSuccess('Admin credentials updated successfully.');
+            setPassword('');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to update credentials.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
         <div className="flex min-h-screen flex-col bg-[#FDFDFB] font-sans text-gray-800 md:flex-row">
             {/* Mobile Top Bar (< 768px) */}
@@ -71,8 +99,9 @@ export default function AdminPage() {
 
             {/* Sidebar */}
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-                    }`}
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between bg-[#1C2020] text-gray-300 shadow-2xl transition-transform duration-200 ease-in-out md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:translate-x-0 md:shadow-xl lg:w-64 ${
+                    isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                }`}
             >
                 <div className="overflow-y-auto">
                     <div className="flex items-center justify-between border-b border-gray-700 p-5 lg:p-6">
@@ -102,9 +131,10 @@ export default function AdminPage() {
                                 to={item.to}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={({ isActive }) =>
-                                    `flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${isActive
-                                        ? 'bg-[#C49B66] text-white'
-                                        : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                                    `flex min-h-[44px] items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                                        isActive
+                                            ? 'bg-[#C49B66] text-white'
+                                            : 'text-gray-300 hover:bg-gray-800 hover:text-white'
                                     }`
                                 }
                             >
@@ -170,7 +200,19 @@ export default function AdminPage() {
                                 </p>
                             </div>
 
-                            <form className="space-y-4">
+                            {error && (
+                                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 sm:text-sm">
+                                    {error}
+                                </div>
+                            )}
+
+                            {success && (
+                                <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs text-green-700 sm:text-sm">
+                                    {success}
+                                </div>
+                            )}
+
+                            <form onSubmit={handleSubmit} className="space-y-4">
                                 <div>
                                     <label
                                         htmlFor="email"
@@ -181,11 +223,13 @@ export default function AdminPage() {
                                     <input
                                         id="email"
                                         name="email"
-                                        value={adminData.email}
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        disabled={loading || submitting}
                                         type="email"
                                         placeholder="admin@theanaswatchco.shop"
                                         required
-                                        className="w-full rounded-lg border border-gray-200 p-2.5 text-base outline-none transition focus:border-[#C49B66] focus:ring-2 focus:ring-[#C49B66]/15 sm:text-sm"
+                                        className="w-full rounded-lg border border-gray-200 p-2.5 text-base outline-none transition focus:border-[#C49B66] focus:ring-2 focus:ring-[#C49B66]/15 disabled:bg-gray-50 sm:text-sm"
                                     />
                                 </div>
 
@@ -199,18 +243,22 @@ export default function AdminPage() {
                                     <input
                                         id="password"
                                         name="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        disabled={loading || submitting}
                                         type="password"
                                         placeholder="••••••••"
                                         required
-                                        className="w-full rounded-lg border border-gray-200 p-2.5 text-base outline-none transition focus:border-[#C49B66] focus:ring-2 focus:ring-[#C49B66]/15 sm:text-sm"
+                                        className="w-full rounded-lg border border-gray-200 p-2.5 text-base outline-none transition focus:border-[#C49B66] focus:ring-2 focus:ring-[#C49B66]/15 disabled:bg-gray-50 sm:text-sm"
                                     />
                                 </div>
 
                                 <button
                                     type="submit"
-                                    className="mt-2 min-h-[44px] w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58]"
+                                    disabled={loading || submitting}
+                                    className="mt-2 min-h-[44px] w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    Change Password
+                                    {submitting ? 'Updating...' : 'Change Password'}
                                 </button>
                             </form>
                         </div>
