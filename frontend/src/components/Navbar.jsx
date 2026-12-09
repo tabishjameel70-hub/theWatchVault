@@ -53,30 +53,29 @@ const Navbar = () => {
     };
   }, [isCartOpen]);
 
-  const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
-    const newQty = currentQty + delta;
-    if (newQty < 1) return;
+const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
+  const newQty = currentQty + delta;
+  if (newQty < 1) return;
 
-    if (stockLimit && newQty > stockLimit) {
-      alert(`Cannot add more. Only ${stockLimit} left in stock.`);
-      return;
-    }
+  if (stockLimit && newQty > stockLimit) {
+    alert(`Cannot add more. Only ${stockLimit} left in stock.`);
+    return;
+  }
 
-    try {
-      await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`,
-        { quantity: newQty },
-        {
-          headers: { 'session-id': getSessionId() }
-        }
-      );
-      window.dispatchEvent(new Event('cartUpdated'));
-    } catch (err) {
-      console.error('Error updating quantity:', err);
-      alert(err.response?.data?.message || 'Failed to update quantity.');
-    }
-  };
-
+  try {
+    await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`,
+      { quantity: delta }, // <-- Send delta (-1 or +1) instead of newQty
+      {
+        headers: { 'session-id': getSessionId() }
+      }
+    );
+    window.dispatchEvent(new Event('cartUpdated'));
+  } catch (err) {
+    console.error('Error updating quantity:', err);
+    alert(err.response?.data?.message || 'Failed to update quantity.');
+  }
+};
   const removeItem = async (productId) => {
     try {
       await axios.delete(`${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`, {

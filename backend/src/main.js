@@ -1010,17 +1010,19 @@ app.post('/api/cart-product/:id', async (req, res) => {
     try {
         const productId = req.params.id;
         const sessionId = req.headers['session-id'];
+        const delta = Number(req.body.quantity ?? 1); // Default to +1 if omitted
 
         if (!sessionId) {
             return res.status(400).json({ success: false, message: "Session ID missing" });
         }
 
+        if (Number.isNaN(delta) || delta === 0) {
+            return res.status(400).json({ success: false, message: "Invalid quantity change" });
+        }
+
         const product = await Product.findById(productId);
         if (!product) {
             return res.status(404).json({ success: false, message: "Product not found" });
-        }
-        if (product.stockQuantity <= 0) {
-            return res.status(400).json({ success: false, message: "This item is currently out of stock." });
         }
 
         let cart = await Cart.findOne({ sessionId });
@@ -1030,23 +1032,29 @@ app.post('/api/cart-product/:id', async (req, res) => {
 
         const itemIndex = cart.items.findIndex(item => item.productId.toString() === productId);
         const currentQuantityInCart = itemIndex > -1 ? cart.items[itemIndex].quantity : 0;
-        const requestedQuantity = currentQuantityInCart + 1;
+        const requestedQuantity = currentQuantityInCart + delta;
 
-        if (requestedQuantity > product.stockQuantity) {
+        // Only block out-of-stock when increasing quantity
+        if (delta > 0 && (product.stockQuantity <= 0 || requestedQuantity > product.stockQuantity)) {
             return res.status(400).json({
                 success: false,
                 message: `You cannot add more. Only ${product.stockQuantity} left in stock.`
             });
         }
 
-        if (itemIndex > -1) {
+        if (requestedQuantity < 1) {
+            // Remove item if quantity drops below 1, or return 400 if you prefer explicit delete
+            if (itemIndex > -1) {
+                cart.items.splice(itemIndex, 1);
+            }
+        } else if (itemIndex > -1) {
             cart.items[itemIndex].quantity = requestedQuantity;
         } else {
-            cart.items.push({ productId, quantity: 1 });
+            cart.items.push({ productId, quantity: requestedQuantity });
         }
 
         await cart.save();
-        res.status(200).json({ success: true, message: "Added to cart" });
+        res.status(200).json({ success: true, message: "Cart updated" });
     } catch (error) {
         console.error("SERVER ERROR:", error);
         res.status(500).json({ success: false, message: "Server error" });
