@@ -52,9 +52,14 @@ export default function AdminPage() {
 
         try {
             setSubmitting(true);
+            const token = localStorage.getItem('adminToken');
             await axios.put(`${import.meta.env.VITE_API_URL}/api/admin-page`, {
                 email,
                 password,
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
             });
             setSuccess('Admin credentials updated successfully.');
             setPassword('');
