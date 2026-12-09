@@ -1311,6 +1311,62 @@ app.get('/api/admin-page', isAdmin, async (req, res) => {
         });
     }
 })
+app.put('/api/change-password', isAdmin, async (req, res) => {
+    try {
+        const { oldPassword, newPassword } = req.body;
+
+        if (!oldPassword || !newPassword || typeof oldPassword !== 'string' || typeof newPassword !== 'string') {
+            return res.status(400).json({
+                success: false,
+                message: 'Both current and new passwords are required.',
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password must be at least 6 characters long.',
+            });
+        }
+
+        if (oldPassword === newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password must be different from your current password.',
+            });
+        }
+
+        const admin = await Admin.findById(req.admin._id).select('+password');
+        if (!admin) {
+            return res.status(404).json({
+                success: false,
+                message: 'Admin account not found.',
+            });
+        }
+
+        const isMatch = await bcrypt.compare(oldPassword, admin.password);
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid current password.',
+            });
+        }
+
+        admin.password = await bcrypt.hash(newPassword, 10);
+        await admin.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Password updated successfully.',
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to update password.',
+            error: error.message,
+        });
+    }
+});
 async function isAdmin(req, res, next) {
     try {
         const authHeader = req.headers.authorization;

@@ -13,9 +13,11 @@ export default function ChangePassword() {
     const navigate = useNavigate();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
+    const [oldPassword, setOldPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
@@ -67,13 +69,13 @@ export default function ChangePassword() {
         setError('');
         setSuccess('');
 
-        if (password.length < 6) {
-            setError('Password must be at least 6 characters long.');
+        if (newPassword.length < 6) {
+            setError('New password must be at least 6 characters long.');
             return;
         }
 
-        if (password !== confirmPassword) {
-            setError('Passwords do not match.');
+        if (newPassword !== confirmPassword) {
+            setError('New passwords do not match.');
             return;
         }
 
@@ -85,16 +87,18 @@ export default function ChangePassword() {
 
         try {
             setSubmitting(true);
+            // Data goes 2nd, config (headers) goes 3rd
             await axios.put(
-                `${import.meta.env.VITE_API_URL}/api/admin-page`,
-                { email, password },
+                `${import.meta.env.VITE_API_URL}/api/change-password`,
+                { oldPassword, newPassword },
                 config
             );
-            setSuccess('Admin credentials updated successfully.');
-            setPassword('');
+            setSuccess('Admin password updated successfully.');
+            setOldPassword('');
+            setNewPassword('');
             setConfirmPassword('');
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to update credentials.');
+            setError(err.response?.data?.message || 'Failed to update password.');
         } finally {
             setSubmitting(false);
         }
@@ -216,7 +220,7 @@ export default function ChangePassword() {
                                 Admin Security
                             </h2>
                             <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                                Update administrator email and password credentials.
+                                Update administrator password credentials.
                             </p>
                         </div>
 
@@ -242,7 +246,7 @@ export default function ChangePassword() {
                                     Change Password
                                 </h3>
                                 <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-                                    Enter the admin email and new password below.
+                                    Verify your current password to set a new one.
                                 </p>
                             </div>
 
@@ -264,16 +268,34 @@ export default function ChangePassword() {
                                         htmlFor="email"
                                         className="mb-1.5 block text-xs font-medium text-gray-600"
                                     >
-                                        Email Address *
+                                        Admin Email
                                     </label>
                                     <input
                                         id="email"
                                         name="email"
                                         value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        disabled={loading || submitting}
+                                        readOnly
                                         type="email"
                                         placeholder="admin@theanaswatchco.shop"
+                                        className="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-base text-gray-500 outline-none sm:text-sm"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="oldPassword"
+                                        className="mb-1.5 block text-xs font-medium text-gray-600"
+                                    >
+                                        Current Password *
+                                    </label>
+                                    <input
+                                        id="oldPassword"
+                                        name="oldPassword"
+                                        value={oldPassword}
+                                        onChange={(e) => setOldPassword(e.target.value)}
+                                        disabled={loading || submitting}
+                                        type={showPassword ? 'text' : 'password'}
+                                        placeholder="••••••••"
                                         required
                                         className="w-full rounded-lg border border-gray-200 p-2.5 text-base outline-none transition focus:border-[#C49B66] focus:ring-2 focus:ring-[#C49B66]/15 disabled:bg-gray-50 sm:text-sm"
                                     />
@@ -281,17 +303,17 @@ export default function ChangePassword() {
 
                                 <div>
                                     <label
-                                        htmlFor="password"
+                                        htmlFor="newPassword"
                                         className="mb-1.5 block text-xs font-medium text-gray-600"
                                     >
                                         New Password *
                                     </label>
                                     <div className="relative">
                                         <input
-                                            id="password"
-                                            name="password"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
+                                            id="newPassword"
+                                            name="newPassword"
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
                                             disabled={loading || submitting}
                                             type={showPassword ? 'text' : 'password'}
                                             placeholder="••••••••"
