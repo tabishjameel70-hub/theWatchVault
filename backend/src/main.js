@@ -1289,6 +1289,7 @@ app.delete('/api/orders/:id', isAdmin, async (req, res) => {
 app.get('/api/admin-page', isAdmin, async (req, res) => {
     try {
         const Admin = await Admin.findOne({ email: req.admin.email });
+        console.log(Admin)
         if (!Admin) {
             return res.status(401).json({
                 message: "Admin not found",
