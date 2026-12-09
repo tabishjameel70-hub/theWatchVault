@@ -1015,7 +1015,6 @@ app.post('/api/cart-product/:id', async (req, res) => {
         if (!sessionId) {
             return res.status(400).json({ success: false, message: "Session ID missing" });
         }
-
         if (Number.isNaN(delta) || delta === 0) {
             return res.status(400).json({ success: false, message: "Invalid quantity change" });
         }
