@@ -34,6 +34,9 @@ export default function AdminPage() {
             if (admin?.email) {
                 setEmail(admin.email);
             }
+                if (admin?.password) {
+                setPassword(admin.password);
+            }
         } catch (err) {
             setError(err.response?.data?.message || 'Admin data not found.');
         } finally {
