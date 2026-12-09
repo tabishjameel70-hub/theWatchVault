@@ -1286,7 +1286,20 @@ app.delete('/api/orders/:id', isAdmin, async (req, res) => {
         });
     }
 });
-
+app.get('/api/admin-page', isAdmin, async(req,res)=>{
+    const Admin = await Admin.findOne({email: req.admin.email});
+    if(!Admin){
+        return res.status(401).json({
+            message: "Admin not found",
+             success: false
+        })
+    }
+    res.status(200).json({
+        message: "hello admin",
+        success: true,
+        data: Admin
+    })
+})
 async function isAdmin(req, res, next) {
     try {
         const authHeader = req.headers.authorization;
