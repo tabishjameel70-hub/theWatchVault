@@ -1115,6 +1115,14 @@ app.post('/api/check-out', async (req, res) => {
             totalAmount, orderStatus
         } = req.body;
 
+        const cleanEmail = typeof email === 'string' ? email.trim() : '';
+        if (!cleanEmail || !cleanEmail.includes('@')) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid customer email address is required."
+            });
+        }
+
         if (!items || items.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -1124,22 +1132,28 @@ app.post('/api/check-out', async (req, res) => {
 
         const productsToUpdate = [];
         const verifiedEmailItems = [];
+        let calculatedSubtotal = 0;
 
         for (const item of items) {
             const productId = item.productId?._id || item.productId || item._id;
-            const purchasedQty = item.quantity || 1;
+            const purchasedQty = Number(item.quantity) || 1;
 
             const product = await Product.findById(productId);
             if (!product) {
-                return res.status(404).json({ message: `Product with ID ${productId} not found.` });
+                return res.status(404).json({
+                    success: false,
+                    message: `Product with ID ${productId} not found.`
+                });
             }
             if (product.stockQuantity < purchasedQty) {
                 return res.status(400).json({
+                    success: false,
                     message: `Not enough stock for ${product.productName}. Only ${product.stockQuantity} left.`
                 });
             }
 
             productsToUpdate.push({ document: product, purchasedQty });
+            calculatedSubtotal += product.price * purchasedQty;
 
             const rawImage = product.productImages?.[0] || '';
             const fullImageUrl = rawImage.startsWith('http')
@@ -1162,9 +1176,11 @@ app.post('/api/check-out', async (req, res) => {
             await target.document.save();
         }
 
+        const finalTotal = Number(totalAmount) || calculatedSubtotal;
+
         const createOrder = await Order.create({
-            name,
-            email,
+            name: name?.trim(),
+            email: cleanEmail,
             phoneNum,
             address,
             city,
@@ -1174,7 +1190,7 @@ app.post('/api/check-out', async (req, res) => {
             paymentMethod,
             sessionId: sessionID,
             items,
-            totalAmount,
+            totalAmount: finalTotal,
             orderStatus: orderStatus || 'Pending'
         });
 
@@ -1182,22 +1198,28 @@ app.post('/api/check-out', async (req, res) => {
 
         const formattedAddress = [address, city, zipCode].filter(Boolean).join(', ');
 
-        emailService.sendOrderConfirmationEmail(email, name, {
-            orderId: createOrder._id.toString().slice(-6).toUpperCase(),
-            items: verifiedEmailItems,
-            totalAmount: createOrder.totalAmount,
-            shippingAddress: formattedAddress,
-            phoneNum: createOrder.phoneNum,
-            homeType: createOrder.homeType,
-            shippingMethod: createOrder.shippingMethod,
-            paymentMethod: createOrder.paymentMethod,
-            orderStatus: createOrder.orderStatus,
-            orderDate: new Date(createOrder.createdAt || Date.now()).toLocaleDateString('en-PK', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-            })
-        }).catch((err) => console.error('Order confirmation email failed:', err));
+        console.log(`Sending order confirmation email to: ${cleanEmail}`);
+        try {
+            const info = await emailService.sendOrderConfirmationEmail(cleanEmail, name?.trim() || 'Customer', {
+                orderId: createOrder._id.toString().slice(-6).toUpperCase(),
+                items: verifiedEmailItems,
+                totalAmount: createOrder.totalAmount,
+                shippingAddress: formattedAddress,
+                phoneNum: createOrder.phoneNum,
+                homeType: createOrder.homeType,
+                shippingMethod: createOrder.shippingMethod,
+                paymentMethod: createOrder.paymentMethod,
+                orderStatus: createOrder.orderStatus,
+                orderDate: new Date(createOrder.createdAt || Date.now()).toLocaleDateString('en-PK', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                })
+            });
+            console.log(`Email sent to ${cleanEmail} | Accepted:`, info.accepted, '| Rejected:', info.rejected);
+        } catch (emailErr) {
+            console.error(`Order confirmation email failed for ${cleanEmail}:`, emailErr.response || emailErr);
+        }
 
         return res.status(201).json({
             success: true,
