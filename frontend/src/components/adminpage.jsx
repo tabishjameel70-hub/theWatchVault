@@ -223,7 +223,7 @@ export default function AdminPage() {
                                 </div>
                             )}
 
-                            <form onSubmit={handleSubmit} className="space-y-4">
+                            <form className="space-y-4">
                                 <div>
                                     <label
                                         htmlFor="email"
@@ -254,7 +254,6 @@ export default function AdminPage() {
                                     <input
                                         id="password"
                                         name="password"
-                                        value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         disabled={loading || submitting}
                                         type="password"
@@ -264,13 +263,13 @@ export default function AdminPage() {
                                     />
                                 </div>
 
-                                <button
-                                    type="submit"
+                                <a
+                                  href='/changepassword'  
                                     disabled={loading || submitting}
                                     className="mt-2 min-h-[44px] w-full rounded-lg bg-[#C49B66] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B08A58] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {submitting ? 'Updating...' : 'Change Password'}
-                                </button>
+                                </a>
                             </form>
                         </div>
                     </section>
