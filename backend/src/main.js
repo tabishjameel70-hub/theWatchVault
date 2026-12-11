@@ -727,6 +727,8 @@ app.use(cookieParser());
 const corsOptions = {
     origin: [
         process.env.FRONTEND_URL?.replace(/\/$/, ''),
+        'https://www.theanaswatch.shop',
+        'https://theanaswatch.shop',
         'https://the-watch-vault-9rkj.vercel.app',
         'http://localhost:5173',
     ].filter(Boolean),
