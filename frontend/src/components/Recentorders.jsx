@@ -279,9 +279,6 @@ const RecentOrders = () => {
               <h2 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">
                 Recent Orders
               </h2>
-              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                Real-time orders fetched from your API.
-              </p>
             </div>
 
             <div className="flex items-center gap-3 self-start rounded-full border border-slate-100 bg-white px-3 py-1.5 shadow-2xs sm:self-auto sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">

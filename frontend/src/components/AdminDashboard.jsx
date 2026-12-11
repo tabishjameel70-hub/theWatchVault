@@ -294,6 +294,8 @@ const AdminDashboard = () => {
                       >
                         <option value="Men's">Men&apos;s</option>
                         <option value="Women's">Women&apos;s</option>
+                        <option value="Unisex">Unisex</option>
+                        <option value="Couple Watches">Couple Watches</option>
                       </select>
                     </div>
 

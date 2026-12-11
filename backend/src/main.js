@@ -724,7 +724,6 @@ const emailService = require('./services/email');
 const cors = require('cors');
 
 app.use(cookieParser());
-
 const corsOptions = {
     origin: [
         process.env.FRONTEND_URL?.replace(/\/$/, ''),
