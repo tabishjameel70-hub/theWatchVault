@@ -11,8 +11,24 @@
       content="Discover curated Men, Women, Unisex, and Couple watches at TheAnasWatchCo. Timeless designs crafted for every occasion."
     />
     <meta name="theme-color" content="#0f1115" />
+    <link rel="canonical" href="https://www.theanaswatch.shop/" />
 
-    <!-- Inline Luxury Watch Favicon (works immediately with zero extra files) -->
+    <!-- Google Search Site Name Schema -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "TheAnasWatchCo.",
+        "alternateName": ["The Anas Watch Co", "TheWatchVault"],
+        "url": "https://www.theanaswatch.shop/"
+      }
+    </script>
+
+    <!-- Hosted Icon for Google Search (drop a square 192x192 logo.png inside frontend/public/) -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+
+    <!-- Inline Luxury Watch Favicon Fallback -->
     <link
       rel="icon"
       type="image/svg+xml"
@@ -28,8 +44,7 @@
       content="Explore Men, Women, Unisex, and Couple Watches at TheAnasWatchCo."
     />
     <meta property="og:url" content="https://www.theanaswatch.shop/" />
-    <!-- Optional: add logo.png inside frontend/public/ and uncomment below -->
-    <!-- <meta property="og:image" content="https://www.theanaswatch.shop/logo.png" /> -->
+    <meta property="og:image" content="https://www.theanaswatch.shop/logo.png" />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -38,6 +53,7 @@
       name="twitter:description"
       content="Explore Men, Women, Unisex, and Couple Watches at TheAnasWatchCo."
     />
+    <meta name="twitter:image" content="https://www.theanaswatch.shop/logo.png" />
   </head>
   <body class="bg-[#0f1115] text-white antialiased">
     <div id="root"></div>
