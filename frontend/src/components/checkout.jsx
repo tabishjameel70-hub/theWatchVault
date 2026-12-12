@@ -11,7 +11,7 @@ const EASYPAISA_ACCOUNT = {
 const ADMIN_WHATSAPP = {
   name: 'Anas',
   displayNumber: '0315-0231516',
-  waNumber: '923150231516', // International format for wa.me links
+  waNumber: '923150231516',
 };
 
 const Checkout = () => {
@@ -28,7 +28,6 @@ const Checkout = () => {
     homeType: 'House',
     shippingMethod: 'Standard Delivery',
     paymentMethod: 'COD',
-    transactionId: '',
   });
 
   // --- Cart & UI State ---
@@ -98,12 +97,10 @@ const Checkout = () => {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === 'paymentMethod' && value === 'COD' ? { transactionId: '' } : {}),
-    }));
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const isEasypaisa = formData.paymentMethod === 'Easypaisa';
@@ -115,7 +112,7 @@ const Checkout = () => {
   };
 
   const getWhatsAppSlipUrl = () => {
-    const text = `Assalam-o-Alaikum ${ADMIN_WHATSAPP.name} (TheAnasWatchCo.), I am sending my Easypaisa payment verification slip.\n\nName: ${formData.name || 'Customer'}\nAmount: Rs. ${grandTotal.toLocaleString()}${formData.transactionId ? `\nTID: ${formData.transactionId}` : ''}`;
+    const text = `Assalam-o-Alaikum ${ADMIN_WHATSAPP.name} (TheAnasWatchCo.), I am sending my Easypaisa payment verification slip.\n\nName: ${formData.name || 'Customer'}\nAmount: Rs. ${grandTotal.toLocaleString()}`;
     return `https://wa.me/${ADMIN_WHATSAPP.waNumber}?text=${encodeURIComponent(text)}`;
   };
 
@@ -424,21 +421,6 @@ const Checkout = () => {
                     >
                       {copied ? '✓ Copied' : 'Copy Number'}
                     </button>
-                  </div>
-
-                  {/* Optional TID Input */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Transaction ID / TID <span className="font-normal text-slate-400">(Optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="transactionId"
-                      value={formData.transactionId}
-                      onChange={handleChange}
-                      placeholder="e.g. 01234567891"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-[#E5DEC9] bg-white focus:outline-none focus:ring-2 focus:ring-[#c19a6b]/30 focus:border-[#c19a6b]"
-                    />
                   </div>
 
                   {/* Instructions + Direct WhatsApp Slip Link */}
