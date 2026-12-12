@@ -47,18 +47,27 @@ const Shop = () => {
   }, []);
 
   // Filtered and Sorted Products
+ // Filtered and Sorted Products
   const filteredProducts = useMemo(() => {
+    // Normalizes "Men's", "Mens", "Men" -> "men" (same for women/unisex)
+    const normalizeGender = (val) =>
+      (val || '')
+        .toLowerCase()
+        .replace(/['’]s\b/g, '') // removes 's (e.g., "men's" -> "men")
+        .trim();
+
     return productsList
       .filter((product) => {
         // 1. Price Filter (0 to maxPrice)
         const price = Number(product.price) || 0;
         const matchesPrice = price >= 0 && price <= maxPrice;
 
-        // 2. Gender/Category Filter (Checks both product.gender and product.category)
-        const productGender = (product.gender || product.category || '').toLowerCase().trim();
+        // 2. Gender/Category Filter
+        const productGender = normalizeGender(product.gender || product.category);
+        const targetGender = normalizeGender(selectedGender);
+
         const matchesGender =
-          selectedGender === 'All' ||
-          productGender === selectedGender.toLowerCase();
+          selectedGender === 'All' || productGender === targetGender;
 
         return matchesPrice && matchesGender;
       })
@@ -66,7 +75,7 @@ const Shop = () => {
         if (sortBy === 'price-asc') return (a.price || 0) - (b.price || 0);
         if (sortBy === 'price-desc') return (b.price || 0) - (a.price || 0);
         if (sortBy === 'newest') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-        return 0; // 'featured' default order
+        return 0;
       });
   }, [productsList, selectedGender, maxPrice, sortBy]);
 
