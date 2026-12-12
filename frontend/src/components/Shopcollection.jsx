@@ -149,49 +149,6 @@ const Shop = () => {
 
   const FilterControls = () => (
     <div className="space-y-7">
-      {/* Search Input inside Sidebar */}
-      <div>
-        <label className="mb-2.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A958C]">
-          Search Timepieces
-        </label>
-        <div className="relative">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rolex, Skmei, Seiko..."
-            className="w-full rounded-xl border border-[#E5E0D5] bg-[#FCFCF9] py-2.5 pr-9 pl-10 text-xs text-gray-900 placeholder:text-gray-400 outline-none transition-all focus:border-[#c19a6b] focus:bg-white focus:ring-2 focus:ring-[#c19a6b]/15 sm:text-sm"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </div>
-
-      <hr className="border-[#EFECE4]" />
-
       {/* Category / Gender Selector */}
       <div>
         <label className="mb-3 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A958C]">
@@ -335,7 +292,7 @@ const Shop = () => {
               </h1>
             </div>
 
-            {/* Hero Search Bar for Immediate Access */}
+            {/* Hero Search Bar */}
             <div className="w-full md:max-w-sm">
               <div className="relative">
                 <svg
@@ -376,10 +333,9 @@ const Shop = () => {
         </div>
       </header>
 
-      {/* --- MAIN CONTENT: SIDEBAR + PRODUCT GRID --- */}
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 md:px-10 lg:px-14">
-        {/* Top Utility Bar (Results Count, Mobile Filter Trigger, Sort) */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE5DA] pb-4">
+      {/* --- FIXED / STICKY UTILITY NAVBAR --- */}
+      <div className="sticky top-0 z-30 border-b border-[#EAE5DA] bg-[#FAF9F5]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 md:px-10 lg:px-14">
           <div className="flex items-center gap-3">
             {/* Mobile Filter Button */}
             <button
@@ -437,7 +393,10 @@ const Shop = () => {
             </select>
           </div>
         </div>
+      </div>
 
+      {/* --- MAIN CONTENT: SIDEBAR + PRODUCT GRID --- */}
+      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 md:px-10 lg:px-14">
         {/* Collapsible Mobile Filter Drawer */}
         {mobileFiltersOpen && (
           <div className="mb-6 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-sm lg:hidden">
@@ -457,7 +416,7 @@ const Shop = () => {
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           {/* --- DESKTOP STICKY FILTER SIDEBAR --- */}
-          <aside className="hidden w-72 shrink-0 rounded-2xl border border-[#EAE5DA] bg-white p-6 shadow-2xs lg:sticky lg:top-6 lg:block">
+          <aside className="hidden w-72 shrink-0 rounded-2xl border border-[#EAE5DA] bg-white p-6 shadow-2xs lg:sticky lg:top-20 lg:block">
             <FilterControls />
           </aside>
 
