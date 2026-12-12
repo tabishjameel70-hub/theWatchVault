@@ -16,10 +16,13 @@ const Shop = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Filter & Sort States
+  // Filter, Search & Sort States
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedGender, setSelectedGender] = useState('All');
   const [maxPrice, setMaxPrice] = useState(10000);
   const [sortBy, setSortBy] = useState('featured');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [addedId, setAddedId] = useState(null);
 
   // Fetch all products
   const fetchProducts = async () => {
@@ -46,30 +49,48 @@ const Shop = () => {
     fetchProducts();
   }, []);
 
-  // Filtered and Sorted Products
- // Filtered and Sorted Products
-  const filteredProducts = useMemo(() => {
-    // Normalizes "Men's", "Mens", "Men" -> "men" (same for women/unisex)
+  // Category counts for sidebar badges
+  const categoryCounts = useMemo(() => {
     const normalizeGender = (val) =>
-      (val || '')
-        .toLowerCase()
-        .replace(/['’]s\b/g, '') // removes 's (e.g., "men's" -> "men")
-        .trim();
+      (val || '').toLowerCase().replace(/['’]s\b/g, '').trim();
+
+    const counts = { All: productsList.length, Men: 0, Women: 0, Unisex: 0 };
+    productsList.forEach((p) => {
+      const g = normalizeGender(p.gender || p.category);
+      if (g === 'men') counts.Men += 1;
+      else if (g === 'women') counts.Women += 1;
+      else if (g === 'unisex') counts.Unisex += 1;
+    });
+    return counts;
+  }, [productsList]);
+
+  // Filtered and Sorted Products
+  const filteredProducts = useMemo(() => {
+    const normalizeGender = (val) =>
+      (val || '').toLowerCase().replace(/['’]s\b/g, '').trim();
+
+    const query = searchQuery.toLowerCase().trim();
 
     return productsList
       .filter((product) => {
-        // 1. Price Filter (0 to maxPrice)
+        // 1. Search Filter
+        const name = (product.productName || '').toLowerCase();
+        const brand = (product.brand || '').toLowerCase();
+        const cat = (product.category || product.gender || '').toLowerCase();
+        const matchesSearch =
+          !query || name.includes(query) || brand.includes(query) || cat.includes(query);
+
+        // 2. Price Filter (0 to maxPrice)
         const price = Number(product.price) || 0;
         const matchesPrice = price >= 0 && price <= maxPrice;
 
-        // 2. Gender/Category Filter
+        // 3. Gender/Category Filter
         const productGender = normalizeGender(product.gender || product.category);
         const targetGender = normalizeGender(selectedGender);
-
         const matchesGender =
           selectedGender === 'All' || productGender === targetGender;
 
-        return matchesPrice && matchesGender;
+        return matchesSearch && matchesPrice && matchesGender;
       })
       .sort((a, b) => {
         if (sortBy === 'price-asc') return (a.price || 0) - (b.price || 0);
@@ -77,10 +98,15 @@ const Shop = () => {
         if (sortBy === 'newest') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
         return 0;
       });
-  }, [productsList, selectedGender, maxPrice, sortBy]);
+  }, [productsList, searchQuery, selectedGender, maxPrice, sortBy]);
 
-  // Reset Filters
+  const activeFilterCount =
+    (selectedGender !== 'All' ? 1 : 0) +
+    (maxPrice < 10000 ? 1 : 0) +
+    (searchQuery.trim() !== '' ? 1 : 0);
+
   const handleResetFilters = () => {
+    setSearchQuery('');
     setSelectedGender('All');
     setMaxPrice(10000);
     setSortBy('featured');
@@ -89,6 +115,7 @@ const Shop = () => {
   // Handle Cart Additions
   const handleAddToCart = async (e, productId) => {
     e.preventDefault();
+    e.stopPropagation();
 
     const product = productsList.find((p) => p._id === productId || p.id === productId);
 
@@ -108,7 +135,8 @@ const Shop = () => {
         }
       );
 
-      // Dispatch event to update navbar cart count instantly
+      setAddedId(productId);
+      setTimeout(() => setAddedId(null), 1500);
       window.dispatchEvent(new Event('cartUpdated'));
     } catch (error) {
       console.error('Failed to add to cart', error);
@@ -117,303 +145,478 @@ const Shop = () => {
   };
 
   const genderOptions = ['All', 'Men', 'Women', 'Unisex'];
+  const pricePresets = [2000, 3500, 5000, 10000];
 
-  return (
-    <div className="min-h-screen bg-[#FCFCF9] font-sans selection:bg-[#c19a6b] selection:text-white">
-      {/* --- HERO BANNER --- */}
-      <section className="w-full bg-[#162032] px-4 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-12 lg:px-16 lg:pb-20">
-        <div className="mx-auto max-w-[1400px]">
-          {/* Back Button */}
-          <div className="mb-6 sm:mb-8">
+  const FilterControls = () => (
+    <div className="space-y-7">
+      {/* Search Input inside Sidebar */}
+      <div>
+        <label className="mb-2.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A958C]">
+          Search Timepieces
+        </label>
+        <div className="relative">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rolex, Skmei, Seiko..."
+            className="w-full rounded-xl border border-[#E5E0D5] bg-[#FCFCF9] py-2.5 pr-9 pl-10 text-xs text-gray-900 placeholder:text-gray-400 outline-none transition-all focus:border-[#c19a6b] focus:bg-white focus:ring-2 focus:ring-[#c19a6b]/15 sm:text-sm"
+          />
+          {searchQuery && (
             <button
               type="button"
-              onClick={() => {
-                if (window.history.length > 1) {
-                  window.history.back();
-                } else {
-                  window.location.href = '/';
-                }
-              }}
-              className="group inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-gray-200 backdrop-blur-xs transition-colors hover:border-[#c19a6b] hover:text-[#c19a6b] sm:text-sm"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
+      <hr className="border-[#EFECE4]" />
+
+      {/* Category / Gender Selector */}
+      <div>
+        <label className="mb-3 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A958C]">
+          Category
+        </label>
+        <div className="space-y-1.5">
+          {genderOptions.map((gender) => {
+            const isActive = selectedGender === gender;
+            return (
+              <button
+                key={gender}
+                type="button"
+                onClick={() => setSelectedGender(gender)}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium transition-all sm:text-sm ${
+                  isActive
+                    ? 'bg-[#162032] text-white shadow-xs'
+                    : 'text-gray-700 hover:bg-[#F5F2EB]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span
+                    className={`h-2 w-2 rounded-full transition-colors ${
+                      isActive ? 'bg-[#c19a6b]' : 'bg-gray-300'
+                    }`}
+                  />
+                  {gender === 'All' ? 'All Timepieces' : `${gender}'s Watches`}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    isActive
+                      ? 'bg-white/15 text-[#c19a6b]'
+                      : 'bg-[#F5F2EB] text-gray-500'
+                  }`}
+                >
+                  {categoryCounts[gender] ?? 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <hr className="border-[#EFECE4]" />
+
+      {/* Price Range */}
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <label className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9A958C]">
+            Price Range
+          </label>
+          <span className="rounded-md bg-[#F5F2EB] px-2.5 py-1 text-xs font-bold text-[#162032]">
+            Up to PKR {maxPrice.toLocaleString()}
+          </span>
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={10000}
+          step={250}
+          value={maxPrice}
+          onChange={(e) => setMaxPrice(Number(e.target.value))}
+          aria-label="Maximum price filter"
+          className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-[#E5E0D5] accent-[#162032]"
+        />
+        <div className="mt-1.5 flex justify-between text-[11px] font-medium text-gray-400">
+          <span>PKR 0</span>
+          <span>PKR 5,000</span>
+          <span>PKR 10,000</span>
+        </div>
+
+        {/* Quick Budget Chips */}
+        <div className="mt-3.5 grid grid-cols-2 gap-1.5">
+          {pricePresets.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setMaxPrice(preset)}
+              className={`rounded-lg border py-1.5 text-[11px] font-medium transition-colors ${
+                maxPrice === preset
+                  ? 'border-[#162032] bg-[#162032] text-white'
+                  : 'border-[#E5E0D5] bg-[#FCFCF9] text-gray-600 hover:border-[#c19a6b] hover:text-gray-900'
+              }`}
+            >
+              {preset === 10000 ? 'All (≤ 10k)' : `Under ${preset.toLocaleString()}`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Reset All Button */}
+      {activeFilterCount > 0 && (
+        <button
+          type="button"
+          onClick={handleResetFilters}
+          className="w-full rounded-xl border border-[#c19a6b]/40 bg-[#c19a6b]/10 py-2.5 text-xs font-semibold text-[#8C6A3E] transition-colors hover:bg-[#c19a6b] hover:text-white"
+        >
+          Reset All Filters ({activeFilterCount})
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F5] font-sans text-[#162032] selection:bg-[#c19a6b] selection:text-white">
+      {/* --- REFINED COMPACT EDITORIAL HEADER --- */}
+      <header className="border-b border-[#EAE5DA] bg-[#111927] text-white">
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-11 md:px-10 lg:px-14">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.history.length > 1) window.history.back();
+                  else window.location.href = '/';
+                }}
+                className="group mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 transition-colors hover:text-[#c19a6b]"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="transition-transform group-hover:-translate-x-0.5"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+                Back to Home
+              </button>
+
+              <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-[#c19a6b]">
+                TheAnasWatchCo. Catalog
+              </p>
+              <h1 className="mt-1.5 font-serif text-3xl tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                Curated Timepieces
+              </h1>
+            </div>
+
+            {/* Hero Search Bar for Immediate Access */}
+            <div className="w-full md:max-w-sm">
+              <div className="relative">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search watch model or brand..."
+                  className="w-full rounded-full border border-white/15 bg-white/10 py-3 pr-10 pl-11 text-xs text-white placeholder:text-gray-400 backdrop-blur-xs outline-none transition-all focus:border-[#c19a6b] focus:bg-white/15 sm:text-sm"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-3.5 -translate-y-1/2 text-xs text-gray-300 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* --- MAIN CONTENT: SIDEBAR + PRODUCT GRID --- */}
+      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 md:px-10 lg:px-14">
+        {/* Top Utility Bar (Results Count, Mobile Filter Trigger, Sort) */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE5DA] pb-4">
+          <div className="flex items-center gap-3">
+            {/* Mobile Filter Button */}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#DFD9CE] bg-white px-3.5 py-2 text-xs font-semibold text-[#162032] shadow-2xs lg:hidden"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.75"
+                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="transition-transform duration-200 group-hover:-translate-x-0.5"
-                aria-hidden="true"
               >
-                <path d="m15 18-6-6 6-6" />
+                <line x1="4" x2="20" y1="21" y2="21" />
+                <line x1="4" x2="20" y1="14" y2="14" />
+                <line x1="4" x2="20" y1="7" y2="7" />
+                <circle cx="9" cy="7" r="2" />
+                <circle cx="15" cy="14" r="2" />
+                <circle cx="9" cy="21" r="2" />
               </svg>
-              <span>Back</span>
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#c19a6b] text-[10px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
+
+            <p className="text-xs text-gray-500 sm:text-sm">
+              Showing <span className="font-bold text-[#162032]">{filteredProducts.length}</span>{' '}
+              {filteredProducts.length === 1 ? 'watch' : 'watches'}
+              {selectedGender !== 'All' && (
+                <span className="ml-1 text-gray-400">in {selectedGender}'s</span>
+              )}
+            </p>
           </div>
 
-          {/* Hero Text */}
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.25em] text-[#c19a6b] sm:mb-4 sm:text-xs">
-              TheAnasWatchCo.
-            </span>
-            <h1 className="mb-4 font-serif text-3xl text-white sm:mb-6 sm:text-4xl md:text-5xl">
-              The Complete Collection
-            </h1>
-            <p className="mx-auto max-w-xl text-xs font-light leading-relaxed text-gray-400 sm:text-sm md:text-base">
-              Explore our curated selection of authentic, premium timepieces. From daily sophistication to rare collector editions, find the perfect watch to elevate your wrist.
-            </p>
+          {/* Sort Dropdown */}
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-gray-400 sm:inline">Sort:</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="rounded-xl border border-[#DFD9CE] bg-white px-3.5 py-2 text-xs font-medium text-[#162032] outline-none transition-colors focus:border-[#c19a6b] sm:text-sm"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest Arrivals</option>
+            </select>
           </div>
         </div>
-      </section>
 
-      {/* --- SHOP GRID SECTION --- */}
-      <section className="mx-auto w-full max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 md:px-12 lg:px-16 lg:py-16">
-        {/* Filter & Sort Toolbar */}
-        <div className="mb-8 rounded-xl border border-gray-200/80 bg-white p-4 shadow-2xs sm:mb-10 sm:p-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            {/* Gender Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                Collection:
-              </span>
-              {genderOptions.map((gender) => {
-                const isActive = selectedGender === gender;
-                return (
-                  <button
-                    key={gender}
-                    type="button"
-                    onClick={() => setSelectedGender(gender)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-200 sm:text-sm ${
-                      isActive
-                        ? 'bg-[#162032] text-white shadow-xs'
-                        : 'bg-[#F7F5F0] text-gray-600 hover:bg-gray-200/70 hover:text-gray-900'
-                    }`}
-                  >
-                    {gender}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Price Range Slider (0 - 10,000 PKR) & Sort */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:justify-end lg:gap-6">
-              {/* Price Slider */}
-              <div className="flex flex-col gap-1.5 sm:min-w-[220px]">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-500">Max Price</span>
-                  <span className="font-bold text-[#162032]">
-                    PKR 0 – {maxPrice.toLocaleString()}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={10000}
-                  step={500}
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(Number(e.target.value))}
-                  aria-label="Filter by maximum price"
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-[#c19a6b]"
-                />
-                <div className="flex justify-between text-[10px] text-gray-400">
-                  <span>PKR 0</span>
-                  <span>PKR 5k</span>
-                  <span>PKR 10k</span>
-                </div>
-              </div>
-
-              {/* Sort Dropdown */}
-              <div className="flex items-center gap-2">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 bg-[#FCFCF9] px-3 py-2 text-xs font-medium text-gray-700 outline-none transition-colors focus:border-[#c19a6b] sm:w-auto sm:text-sm"
-                >
-                  <option value="featured">Sort by: Featured</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                  <option value="newest">Newest Arrivals</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Active Results Count & Reset */}
-          <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500 sm:text-sm">
-            <p>
-              Showing <span className="font-semibold text-gray-900">{filteredProducts.length}</span> of{' '}
-              <span className="text-gray-700">{productsList.length}</span> timepieces
-            </p>
-            {(selectedGender !== 'All' || maxPrice < 10000 || sortBy !== 'featured') && (
+        {/* Collapsible Mobile Filter Drawer */}
+        {mobileFiltersOpen && (
+          <div className="mb-6 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-sm lg:hidden">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="font-serif text-base font-semibold">Refine Collection</span>
               <button
                 type="button"
-                onClick={handleResetFilters}
-                className="font-medium text-[#c19a6b] underline-offset-4 transition-colors hover:text-[#162032] hover:underline"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="text-xs font-medium text-gray-500 hover:text-gray-900"
               >
-                Reset Filters
+                Done
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Loading and Error States */}
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#c19a6b]"></div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mx-auto max-w-2xl rounded-xl bg-red-50 py-16 text-center text-sm text-red-500">
-            {error}
-          </div>
-        )}
-
-        {/* Empty State vs. Product Grid */}
-        {!loading &&
-          !error &&
-          (!filteredProducts || filteredProducts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-[#F7F5F0]/60 px-4 py-14 text-center sm:py-16">
-              <span className="text-3xl sm:text-4xl" aria-hidden="true">
-                ⌚
-              </span>
-              <h3 className="mt-3 font-serif text-base font-semibold text-gray-800 sm:text-lg">
-                No Timepieces Match Your Filters
-              </h3>
-              <p className="mt-1 max-w-sm text-xs text-gray-500 sm:text-sm">
-                Try adjusting your price range or selecting a different collection category.
-              </p>
-              {(selectedGender !== 'All' || maxPrice < 10000) && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-4 rounded-full bg-[#162032] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#c19a6b]"
-                >
-                  Clear All Filters
-                </button>
-              )}
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
-              {filteredProducts.map((product) => {
-                const isOutOfStock = product.stockQuantity <= 0;
-                const productUrl = `/product-details/${product._id}`;
+            <FilterControls />
+          </div>
+        )}
 
-                return (
-                  <article key={product._id} className="group flex h-full flex-col">
-                    {/* Image Container */}
-                    <div className="relative mb-3 aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#F7F5F0] sm:mb-4 sm:aspect-square">
-                      {/* Out of Stock Badge */}
-                      {isOutOfStock && (
-                        <div className="absolute top-2 left-2 z-10 rounded bg-red-600/90 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur-sm sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-[10px]">
-                          Out of Stock
-                        </div>
-                      )}
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+          {/* --- DESKTOP STICKY FILTER SIDEBAR --- */}
+          <aside className="hidden w-72 shrink-0 rounded-2xl border border-[#EAE5DA] bg-white p-6 shadow-2xs lg:sticky lg:top-6 lg:block">
+            <FilterControls />
+          </aside>
 
-                      {/* Clickable Image for Mobile/Tablet & Desktop */}
-                      <a href={productUrl} className="block h-full w-full">
-                        {product.productImages?.length > 0 ? (
-                          <img
-                            src={
-                              product.productImages[0].startsWith('http')
-                                ? product.productImages[0]
-                                : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${product.productImages[0]}`
-                            }
-                            alt={product.productName || 'Watch'}
-                            className={`h-full w-full object-cover transition-transform duration-700 ${
-                              isOutOfStock ? 'opacity-70' : 'group-hover:scale-105'
-                            }`}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center px-2 text-center text-xs text-gray-400 sm:text-sm">
-                            No image
-                          </div>
-                        )}
-                      </a>
+          {/* --- PRODUCT GRID AREA --- */}
+          <div className="min-w-0 flex-1">
+            {loading && (
+              <div className="flex items-center justify-center py-24">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#c19a6b]" />
+              </div>
+            )}
 
-                      {/* Desktop Hover Overlay */}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden justify-center p-4 opacity-0 translate-y-4 transition-all duration-300 ease-out lg:flex lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
+            {error && (
+              <div className="rounded-2xl border border-red-100 bg-red-50/70 py-16 text-center text-sm text-red-600">
+                {error}
+              </div>
+            )}
+
+            {!loading &&
+              !error &&
+              (filteredProducts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD9CE] bg-white px-6 py-16 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F5F2EB] text-2xl">
+                    ⌚
+                  </div>
+                  <h3 className="mt-4 font-serif text-lg font-semibold text-[#162032]">
+                    No Matching Timepieces
+                  </h3>
+                  <p className="mt-1 max-w-sm text-xs text-gray-500 sm:text-sm">
+                    We couldn't find any watches matching "{searchQuery || selectedGender}" within PKR 0 – {maxPrice.toLocaleString()}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="mt-5 rounded-full bg-[#162032] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#c19a6b]"
+                  >
+                    Reset All Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-3">
+                  {filteredProducts.map((product) => {
+                    const isOutOfStock = product.stockQuantity <= 0;
+                    const isJustAdded = addedId === product._id;
+                    const productUrl = `/product-details/${product._id}`;
+
+                    return (
+                      <article
+                        key={product._id}
+                        className="group flex flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#c19a6b]/50 hover:shadow-md"
+                      >
+                        {/* Image Container */}
                         <a
                           href={productUrl}
-                          className="block w-full rounded-full bg-gray-900/95 px-6 py-3 text-center text-xs font-semibold tracking-wide text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-black"
+                          className="relative block aspect-square w-full overflow-hidden bg-[#F5F2EB]"
                         >
-                          View Details
-                        </a>
-                      </div>
-                    </div>
-
-                    {/* Product Details Container */}
-                    <div className="flex flex-grow flex-col">
-                      <a href={productUrl} className="block">
-                        <h3 className="line-clamp-1 font-serif text-sm font-semibold leading-tight text-gray-900 transition-colors hover:text-[#c19a6b] sm:text-base">
-                          {product.productName}
-                        </h3>
-                      </a>
-
-                      <p className="mt-1 mb-3 truncate text-[11px] capitalize text-gray-400 sm:mb-4 sm:text-xs">
-                        {product.gender || product.category || 'Luxury Watch'}
-                      </p>
-
-                      {/* Price and Cart Button Pushed to Bottom */}
-                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3 sm:pt-4">
-                        <div className="min-w-0">
-                          <span
-                            className={`block truncate text-xs font-bold sm:text-base ${
-                              isOutOfStock ? 'text-gray-400' : 'text-[#162032]'
-                            }`}
-                          >
-                            PKR {product.price ? product.price.toLocaleString() : '0'}
+                          {/* Category Pill Badge */}
+                          <span className="absolute top-2.5 left-2.5 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[#162032] backdrop-blur-xs sm:top-3 sm:left-3">
+                            {product.gender || product.category || 'Watch'}
                           </span>
-                        </div>
 
-                        {/* Quick Add Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleAddToCart(e, product._id)}
-                          disabled={isOutOfStock}
-                          title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
-                          aria-label={
-                            isOutOfStock
-                              ? `${product.productName} is out of stock`
-                              : `Add ${product.productName} to cart`
-                          }
-                          className={`shrink-0 rounded-full p-2.5 transition-all duration-300 sm:p-3 ${
-                            isOutOfStock
-                              ? 'cursor-not-allowed bg-gray-100 text-gray-300'
-                              : 'bg-stone-100 text-gray-600 shadow-sm hover:bg-[#162032] hover:text-white'
-                          }`}
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            className="sm:h-[18px] sm:w-[18px]"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <circle cx="8" cy="21" r="1" />
-                            <circle cx="19" cy="21" r="1" />
-                            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ))}
-      </section>
+                          {/* Out of Stock Badge */}
+                          {isOutOfStock && (
+                            <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white sm:top-3 sm:right-3">
+                              Sold Out
+                            </span>
+                          )}
+
+                          {product.productImages?.length > 0 ? (
+                            <img
+                              src={
+                                product.productImages[0].startsWith('http')
+                                  ? product.productImages[0]
+                                  : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${product.productImages[0]}`
+                              }
+                              alt={product.productName || 'Watch'}
+                              className={`h-full w-full object-cover transition-transform duration-700 ${
+                                isOutOfStock ? 'opacity-65 grayscale-[30%]' : 'group-hover:scale-105'
+                              }`}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-xs text-gray-400">
+                              No image
+                            </div>
+                          )}
+                        </a>
+
+                        {/* Card Body */}
+                        <div className="flex flex-1 flex-col p-3.5 sm:p-5">
+                          <a href={productUrl}>
+                            <h3 className="line-clamp-1 font-serif text-sm font-semibold text-[#162032] transition-colors group-hover:text-[#c19a6b] sm:text-base">
+                              {product.productName}
+                            </h3>
+                          </a>
+
+                          <div className="mt-1 flex items-baseline justify-between gap-2">
+                            <span
+                              className={`text-sm font-bold sm:text-base ${
+                                isOutOfStock ? 'text-gray-400' : 'text-[#162032]'
+                              }`}
+                            >
+                              PKR {product.price ? product.price.toLocaleString() : '0'}
+                            </span>
+                          </div>
+
+                          {/* Action Footer */}
+                          <div className="mt-4 flex items-center gap-2 pt-1">
+                            <a
+                              href={productUrl}
+                              className="flex-1 rounded-xl border border-[#DFD9CE] py-2 text-center text-xs font-semibold text-[#162032] transition-colors hover:border-[#162032] hover:bg-[#162032] hover:text-white"
+                            >
+                              Details
+                            </a>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleAddToCart(e, product._id)}
+                              disabled={isOutOfStock}
+                              className={`flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                                isOutOfStock
+                                  ? 'cursor-not-allowed bg-gray-100 text-gray-400'
+                                  : isJustAdded
+                                    ? 'bg-emerald-700 text-white'
+                                    : 'bg-[#162032] text-white hover:bg-[#c19a6b]'
+                              }`}
+                            >
+                              {isJustAdded ? (
+                                <span>✓ Added</span>
+                              ) : (
+                                <>
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <circle cx="8" cy="21" r="1" />
+                                    <circle cx="19" cy="21" r="1" />
+                                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                                  </svg>
+                                  <span className="hidden sm:inline">Add</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ))}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };
