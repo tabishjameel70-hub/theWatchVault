@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+
 const orderSchema = new mongoose.Schema({
     name: { 
         type: String, 
@@ -26,7 +27,7 @@ const orderSchema = new mongoose.Schema({
     },
     homeType: { 
         type: String, 
-        enum: ['House', 'Apartment', 'Office', 'Other'], // Restricts input to these exact words
+        enum: ['House', 'Apartment', 'Office', 'Other'],
         default: 'House'
     },
     shippingMethod: { 
@@ -35,8 +36,18 @@ const orderSchema = new mongoose.Schema({
     },
     paymentMethod: { 
         type: String, 
-        enum: ['COD', 'Bank'], // Restricts input to Cash on Delivery or Bank Transfer
+        enum: ['COD', 'JazzCash', 'Easypaisa'], // Updated from ['COD', 'Bank']
         required: true 
+    },
+    paymentStatus: {
+        type: String,
+        enum: ['Unpaid', 'Pending Verification', 'Verified', 'Failed'],
+        default: 'Unpaid'
+    },
+    transactionId: {
+        type: String,
+        trim: true,
+        default: '' // Optional 11/12-digit TID from JazzCash/Easypaisa SMS
     },
     sessionId: { 
         type: String, 
@@ -45,7 +56,7 @@ const orderSchema = new mongoose.Schema({
     items: [{
         productId: { 
             type: mongoose.Schema.Types.ObjectId, 
-            ref: 'product', // Assuming your product model is named 'Product'
+            ref: 'product',
             required: true 
         },
         quantity: { 
@@ -60,11 +71,11 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        enum: ['Awaiting Payment', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
         default: 'Pending'
     }
 }, { 
-    timestamps: true // Automatically creates 'createdAt' and 'updatedAt' timestamps
+    timestamps: true 
 });
 
 module.exports = mongoose.model('Order', orderSchema);
