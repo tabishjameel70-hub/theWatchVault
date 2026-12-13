@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import './App.css';
+
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import FeaturedCollection from './components/FeaturedCollection';
@@ -20,14 +23,17 @@ import Shopcollection from './components/Shopcollection';
 import AdminPage from './components/adminpage';
 import ChangePassword from './components/changePassword';
 
-const FirstVisitSplash = () => {
+const FirstVisitSplash = ({ onFinish }) => {
   const [visible, setVisible] = useState(() => {
     return !sessionStorage.getItem('watchVaultVisited');
   });
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      onFinish?.();
+      return;
+    }
 
     document.body.style.overflow = 'hidden';
 
@@ -39,6 +45,7 @@ const FirstVisitSplash = () => {
       sessionStorage.setItem('watchVaultVisited', 'true');
       document.body.style.overflow = '';
       setVisible(false);
+      onFinish?.();
     }, 2250);
 
     return () => {
@@ -46,7 +53,7 @@ const FirstVisitSplash = () => {
       clearTimeout(removeTimer);
       document.body.style.overflow = '';
     };
-  }, [visible]);
+  }, [visible, onFinish]);
 
   if (!visible) return null;
 
@@ -92,14 +99,64 @@ const ProtectedAdminRoute = () => {
 
 function App() {
   const location = useLocation();
+  const lenisRef = useRef(null);
+  const [splashFinished, setSplashFinished] = useState(() =>
+    Boolean(sessionStorage.getItem('watchVaultVisited'))
+  );
 
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
+  // Initialize Lenis smooth scroll on storefront routes only
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (isAdminRoute) return;
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.5,
+    });
+
+    lenisRef.current = lenis;
+
+    if (!splashFinished) {
+      lenis.stop();
+    }
+
+    let rafId;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [isAdminRoute]);
+
+  // Unlock Lenis once the intro splash finishes
+  useEffect(() => {
+    if (splashFinished && lenisRef.current) {
+      lenisRef.current.start();
+    }
+  }, [splashFinished]);
+
+  // Reset scroll position cleanly on route change
+  useEffect(() => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, [location.pathname]);
 
   return (
     <>
-      <FirstVisitSplash />
+      <FirstVisitSplash onFinish={() => setSplashFinished(true)} />
 
       <div key={location.pathname} className="animate-page-enter">
         <Routes>
@@ -135,8 +192,6 @@ function App() {
             <Route path="/admin/recent-orders" element={<RecentOrders />} />
             <Route path="/admin/admin-page" element={<AdminPage />} />
             <Route path="/admin/changepassword" element={<ChangePassword />} />
-
-
           </Route>
         </Routes>
       </div>

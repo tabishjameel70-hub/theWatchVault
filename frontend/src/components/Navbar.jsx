@@ -1,90 +1,150 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
 
 const getSessionId = () => {
   let sessionId = localStorage.getItem('guest_session_id');
   if (!sessionId) {
-    sessionId = 'guest_' + Math.random().toString(36).substr(2, 9);
+    sessionId = 'guest_' + Math.random().toString(36).slice(2, 11);
     localStorage.setItem('guest_session_id', sessionId);
   }
   return sessionId;
 };
 
+const NAV_LINKS = [
+  { label: 'Home', path: '/' },
+  { label: 'Collection', path: '/shop-collection' },
+  { label: 'Contact', path: '/contact' },
+];
+
 const Navbar = () => {
+  const location = useLocation();
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [productsList, setProductList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [drawerNotice, setDrawerNotice] = useState('');
+  const [busyItemId, setBusyItemId] = useState(null);
+  const [badgePulse, setBadgePulse] = useState(false);
 
-  const fetchProducts = async () => {
+  const showDrawerNotice = (msg) => {
+    setDrawerNotice(msg);
+    setTimeout(() => setDrawerNotice(''), 3200);
+  };
+
+  const fetchProducts = useCallback(async () => {
     try {
-      setLoading(true);
       setError('');
       const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/cart-product`, {
         headers: {
-          'session-id': getSessionId()
-        }
+          'session-id': getSessionId(),
+        },
       });
       setProductList(response.data.data || []);
     } catch (err) {
-      console.error('Failed to fetch products:', err);
-      setError('Failed to load products. Please try again.');
+      console.error('Failed to fetch cart products:', err);
+      setError('Unable to load your bag. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProducts();
-    window.addEventListener('cartUpdated', fetchProducts);
-    return () => window.removeEventListener('cartUpdated', fetchProducts);
+
+    const handleCartUpdated = () => {
+      fetchProducts();
+      setBadgePulse(true);
+      setTimeout(() => setBadgePulse(false), 400);
+    };
+
+    window.addEventListener('cartUpdated', handleCartUpdated);
+    return () => window.removeEventListener('cartUpdated', handleCartUpdated);
+  }, [fetchProducts]);
+
+  // Shrink and elevate navbar slightly on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 18);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Lock background scroll while cart drawer is open
+  // Close drawers automatically on route change
   useEffect(() => {
-    if (isCartOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+    setIsCartOpen(false);
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Lock body scroll and listen for Escape key when any drawer is open
+  useEffect(() => {
+    const hasOverlay = isCartOpen || isMobileMenuOpen;
+    document.body.style.overflow = hasOverlay ? 'hidden' : '';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsCartOpen(false);
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    if (hasOverlay) {
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isCartOpen]);
+  }, [isCartOpen, isMobileMenuOpen]);
 
-const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
-  const newQty = currentQty + delta;
-  if (newQty < 1) return;
+  const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
+    if (busyItemId === productId) return;
+    const newQty = currentQty + delta;
+    if (newQty < 1) return;
 
-  if (stockLimit && newQty > stockLimit) {
-    alert(`Cannot add more. Only ${stockLimit} left in stock.`);
-    return;
-  }
+    if (stockLimit && newQty > stockLimit) {
+      showDrawerNotice(`Only ${stockLimit} unit${stockLimit === 1 ? '' : 's'} available in stock.`);
+      return;
+    }
 
-  try {
-    await axios.post(
-      `${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`,
-      { quantity: delta }, // <-- Send delta (-1 or +1) instead of newQty
-      {
-        headers: { 'session-id': getSessionId() }
-      }
-    );
-    window.dispatchEvent(new Event('cartUpdated'));
-  } catch (err) {
-    console.error('Error updating quantity:', err);
-    alert(err.response?.data?.message || 'Failed to update quantity.');
-  }
-};
-  const removeItem = async (productId) => {
     try {
+      setBusyItemId(productId);
+      setDrawerNotice('');
+      await axios.post(
+        `${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`,
+        { quantity: delta },
+        {
+          headers: { 'session-id': getSessionId() },
+        }
+      );
+      await fetchProducts();
+    } catch (err) {
+      console.error('Error updating quantity:', err);
+      showDrawerNotice(err.response?.data?.message || 'Could not update quantity.');
+    } finally {
+      setBusyItemId(null);
+    }
+  };
+
+  const removeItem = async (productId) => {
+    if (busyItemId === productId) return;
+    try {
+      setBusyItemId(productId);
+      setDrawerNotice('');
       await axios.delete(`${import.meta.env.VITE_API_URL}/api/cart-product/${productId}`, {
-        headers: { 'session-id': getSessionId() }
+        headers: { 'session-id': getSessionId() },
       });
-      window.dispatchEvent(new Event('cartUpdated'));
+      await fetchProducts();
     } catch (err) {
       console.error('Error removing item:', err);
-      alert('Failed to remove item.');
+      showDrawerNotice('Failed to remove item from bag.');
+    } finally {
+      setBusyItemId(null);
     }
   };
 
@@ -109,127 +169,306 @@ const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
 
   return (
     <>
-      <nav className="fixed top-0 left-0 z-40 w-full flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 bg-[#FCFCF9]/95 backdrop-blur-md border-b border-gray-100">
-        <a href="/" className="flex-shrink-0 cursor-pointer">
-          <h1 className="text-xl sm:text-2xl tracking-wide font-serif text-gray-800 font-semibold">
-            TheAnasWatchCo.
-          </h1>
-        </a>
+      <header
+        className={`fixed top-0 left-0 z-40 w-full transition-all duration-300 ${
+          isScrolled
+            ? 'border-b border-stone-200/80 bg-[#FAF9F6]/95 py-3 shadow-xs backdrop-blur-xl'
+            : 'border-b border-stone-200/40 bg-[#FAF9F6]/80 py-4 sm:py-5 backdrop-blur-md'
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 md:px-10 lg:px-16">
+          {/* Left: Mobile Menu Trigger + Brand Wordmark */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex items-center justify-center rounded-lg p-2 text-stone-700 transition hover:bg-stone-200/60 hover:text-stone-900 md:hidden"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="3" y1="7" x2="21" y2="7" />
+                <line x1="3" y1="12" x2="16" y2="12" />
+                <line x1="3" y1="17" x2="21" y2="17" />
+              </svg>
+            </button>
 
-        <div className="hidden md:flex space-x-8">
-          <a href="/" className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
-            Home
-          </a>
-          <a href="/contact" className="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
-            Contact
-          </a>
-        </div>
+            <Link to="/" className="group flex items-center gap-2.5">
+              <span className="hidden h-2 w-2 rounded-full bg-[#C49B66] transition-transform duration-300 group-hover:scale-125 sm:inline-block" />
+              <span className="font-serif text-lg font-semibold tracking-tight text-stone-900 sm:text-2xl">
+                TheAnasWatch<span className="text-[#C49B66]">Co.</span>
+              </span>
+            </Link>
+          </div>
 
-        <div className="flex items-center space-x-5 sm:space-x-6">
-          <a
-            href="/login"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
-            title="Sign In / Login"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          </a>
+          {/* Center: Desktop Navigation with Animated Underline */}
+          <nav aria-label="Main navigation" className="hidden items-center gap-9 md:flex">
+            {NAV_LINKS.map((link) => {
+              const isActive = location.pathname === link.path;
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`relative py-1 text-xs font-semibold uppercase tracking-[0.16em] transition-colors duration-200 after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:bg-[#C49B66] after:transition-all after:duration-300 ${
+                    isActive
+                      ? 'text-stone-900 after:w-full'
+                      : 'text-stone-500 hover:text-stone-900 after:w-0 hover:after:w-full'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-          <button
-            type="button"
-            onClick={() => setIsCartOpen(true)}
-            aria-label="Open shopping cart"
-            className="relative text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="8" cy="21" r="1" />
-              <circle cx="19" cy="21" r="1" />
-              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-            </svg>
-            {cartTotals.itemCount > 0 && (
-              <span className="absolute -top-2 -right-2.5 bg-[#c19a6b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-white">
+          {/* Right: Account & Bag Actions */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/login"
+              title="Admin / Account Login"
+              aria-label="Account login"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition-colors hover:bg-stone-200/60 hover:text-stone-900"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              aria-label="Open shopping bag"
+              className="group relative inline-flex items-center gap-2 rounded-full border border-stone-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-stone-900 shadow-2xs transition-all duration-200 hover:border-stone-900 hover:bg-stone-900 hover:text-white active:scale-95"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span className="hidden sm:inline">Bag</span>
+              <span
+                className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C49B66] px-1.5 text-[10px] font-bold text-white transition-transform duration-300 ${
+                  badgePulse ? 'scale-125' : 'scale-100'
+                }`}
+              >
                 {cartTotals.itemCount}
               </span>
-            )}
-          </button>
+            </button>
+          </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Spacer so fixed navbar doesn't overlap top of page */}
-      <div className="h-[68px] sm:h-[76px]" />
+      {/* Dynamic Spacer Matching Fixed Header Height */}
+      <div className="h-[68px] sm:h-[78px]" />
 
-      {/* Portal Cart Drawer directly into document.body so it fits exact mobile viewport height */}
+      {/* Portals for Mobile Menu Drawer & Slide-Over Shopping Bag */}
       {createPortal(
         <>
-          {isCartOpen && (
+          {/* Shared Backdrop */}
+          {(isCartOpen || isMobileMenuOpen) && (
             <div
-              className="fixed inset-0 bg-black/45 backdrop-blur-[1px] z-[998] transition-opacity duration-300"
-              onClick={() => setIsCartOpen(false)}
+              onClick={() => {
+                setIsCartOpen(false);
+                setIsMobileMenuOpen(false);
+              }}
+              className="fixed inset-0 z-[998] bg-stone-950/50 backdrop-blur-[2px] transition-opacity duration-300"
             />
           )}
 
+          {/* Mobile Navigation Drawer */}
           <aside
-            aria-hidden={!isCartOpen}
-            className={`fixed top-0 right-0 h-dvh max-h-dvh w-full max-w-[400px] bg-white z-[999] shadow-2xl overflow-hidden transition-transform duration-300 ease-in-out flex flex-col ${
-              isCartOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+            aria-hidden={!isMobileMenuOpen}
+            className={`fixed top-0 left-0 z-[999] flex h-dvh w-full max-w-[300px] flex-col bg-[#FAF9F6] shadow-2xl transition-transform duration-300 ease-out md:hidden ${
+              isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
             }`}
           >
-            {/* Fixed Top Header */}
-            <div className="shrink-0 flex items-center justify-between px-5 py-4 sm:p-6 border-b border-stone-100">
-              <h2 className="text-lg sm:text-xl font-serif text-[#162032] font-semibold">
-                Shopping Cart
-              </h2>
+            <div className="flex items-center justify-between border-b border-stone-200/80 px-5 py-4">
+              <span className="font-serif text-lg font-semibold text-stone-900">
+                TheAnasWatch<span className="text-[#C49B66]">Co.</span>
+              </span>
               <button
                 type="button"
-                onClick={() => setIsCartOpen(false)}
-                aria-label="Close shopping cart"
-                className="p-2 text-stone-400 hover:text-stone-800 transition-colors rounded-full hover:bg-stone-50"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-full p-2 text-stone-500 transition hover:bg-stone-200/60 hover:text-stone-900"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
 
-            {/* Scrollable Middle Items Area */}
+            <nav className="flex flex-1 flex-col gap-1 p-4">
+              {NAV_LINKS.map((link) => {
+                const isActive = location.pathname === link.path;
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-stone-900 text-white'
+                        : 'text-stone-700 hover:bg-stone-200/60 hover:text-stone-900'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    <span className="text-xs opacity-60">&rarr;</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="border-t border-stone-200/80 p-5">
+              <Link
+                to="/login"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white py-3 text-xs font-semibold uppercase tracking-wider text-stone-900 transition hover:border-stone-900"
+              >
+                <span>Account / Admin Portal</span>
+              </Link>
+            </div>
+          </aside>
+
+          {/* Slide-Over Shopping Bag Drawer */}
+          <aside
+            aria-hidden={!isCartOpen}
+            className={`fixed top-0 right-0 z-[999] flex h-dvh max-h-dvh w-full max-w-[420px] flex-col overflow-hidden bg-white shadow-2xl transition-transform duration-300 ease-out ${
+              isCartOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+            }`}
+          >
+            {/* Drawer Header */}
+            <div className="shrink-0 flex items-center justify-between border-b border-stone-200/80 bg-[#FAF9F6] px-5 py-4 sm:px-6 sm:py-5">
+              <div>
+                <h2 className="font-serif text-lg font-semibold text-stone-900 sm:text-xl">
+                  Your Vault Bag
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  {cartTotals.itemCount}{' '}
+                  {cartTotals.itemCount === 1 ? 'timepiece' : 'timepieces'} selected
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCartOpen(false)}
+                aria-label="Close shopping bag"
+                className="rounded-full p-2 text-stone-400 transition-colors hover:bg-stone-200/60 hover:text-stone-900"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Inline Non-Blocking Stock / Error Banner */}
+            {drawerNotice && (
+              <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs font-medium text-amber-900">
+                {drawerNotice}
+              </div>
+            )}
+
+            {/* Scrollable Cart Items */}
             <div className="min-h-0 flex-1 overflow-y-auto">
               {loading ? (
-                <div className="flex justify-center items-center h-full">
-                  <div className="w-8 h-8 border-4 border-stone-200 border-t-[#c19a6b] rounded-full animate-spin"></div>
+                <div className="flex h-full items-center justify-center">
+                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-stone-200 border-t-[#C49B66]" />
                 </div>
               ) : error ? (
-                <div className="flex flex-col justify-center items-center h-full p-6 text-center">
-                  <p className="text-red-500 text-sm mb-4">{error}</p>
+                <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                  <p className="mb-4 text-sm text-red-600">{error}</p>
                   <button
                     type="button"
                     onClick={fetchProducts}
-                    className="text-sm font-bold uppercase tracking-wider text-[#162032] border border-[#162032] px-4 py-2 rounded hover:bg-[#162032] hover:text-white transition"
+                    className="rounded-full bg-stone-900 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-stone-800"
                   >
                     Retry
                   </button>
                 </div>
               ) : productsList.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full p-6">
-                  <svg className="w-16 h-16 text-stone-200 mb-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                  </svg>
-                  <p className="text-stone-500 font-light text-center mb-2">
-                    Your cart is currently empty.
+                <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#FAF9F6] text-stone-400">
+                    <svg
+                      className="h-7 w-7"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.3}
+                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="font-serif text-base font-semibold text-stone-900">
+                    Your bag is empty
                   </p>
-                  <button
-                    type="button"
+                  <p className="mt-1 max-w-xs text-xs text-stone-500">
+                    Explore our curated watches and add your next timepiece here.
+                  </p>
+                  <Link
+                    to="/shop-collection"
                     onClick={() => setIsCartOpen(false)}
-                    className="text-[#c19a6b] font-medium text-sm hover:underline hover:text-[#a88355] transition-colors"
+                    className="mt-5 rounded-full bg-stone-900 px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#C49B66]"
                   >
-                    Continue Browsing
-                  </button>
+                    Browse Collection
+                  </Link>
                 </div>
               ) : (
-                <div className="p-5 sm:p-6 space-y-5">
-                  {productsList.map((item) => {
+                <div className="space-y-4 p-5 sm:p-6">
+                  {productsList.map((item, idx) => {
                     const productDoc = item.productId || {};
                     const name = item.productName || productDoc.productName || 'Unknown Watch';
                     const price = item.price || productDoc.price || 0;
@@ -237,47 +476,82 @@ const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
                     const stockLimit = productDoc.stockQuantity;
                     const imageUrl = getImageUrl(item);
                     const actualProductId = productDoc._id || item._id;
+                    const isBusy = busyItemId === actualProductId;
+                    const atStockCap = Boolean(stockLimit && qty >= stockLimit);
 
                     return (
-                      <div key={item._id} className="flex gap-4 border-b border-stone-100 pb-5 last:border-0 last:pb-0">
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 bg-[#f4f1eb] rounded-lg overflow-hidden flex-shrink-0">
+                      <div
+                        key={item._id}
+                        style={{ transitionDelay: `${Math.min(idx * 50, 250)}ms` }}
+                        className={`flex gap-4 rounded-xl border border-stone-200/70 bg-[#FAF9F6]/60 p-3 transition-all duration-300 ${
+                          isBusy ? 'opacity-60' : 'opacity-100'
+                        } ${isCartOpen ? 'translate-x-0' : 'translate-x-4'}`}
+                      >
+                        <Link
+                          to={`/product-details/${actualProductId}`}
+                          onClick={() => setIsCartOpen(false)}
+                          className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F2EFE9] sm:h-22 sm:w-22"
+                        >
                           {imageUrl ? (
-                            <img src={imageUrl} alt={name} className="w-full h-full object-cover" />
+                            <img
+                              src={imageUrl}
+                              alt={name}
+                              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                            />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-stone-300">
-                              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            <div className="flex h-full w-full items-center justify-center text-stone-300">
+                              <svg
+                                className="h-6 w-6"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={1.2}
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
                               </svg>
                             </div>
                           )}
-                        </div>
-                        <div className="flex flex-col flex-1 justify-between min-w-0">
+                        </Link>
+
+                        <div className="flex min-w-0 flex-1 flex-col justify-between">
                           <div>
-                            <h3 className="text-[#162032] font-serif text-sm sm:text-base leading-tight mb-1 line-clamp-2">
-                              {name}
-                            </h3>
-                            <p className="text-[#c19a6b] font-medium text-sm mt-1">
-                              PKR {Number(price).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            <Link
+                              to={`/product-details/${actualProductId}`}
+                              onClick={() => setIsCartOpen(false)}
+                            >
+                              <h3 className="line-clamp-1 font-serif text-sm font-semibold text-stone-900 transition-colors hover:text-[#C49B66]">
+                                {name}
+                              </h3>
+                            </Link>
+                            <p className="mt-0.5 text-xs font-bold text-[#C49B66]">
+                              PKR {Number(price).toLocaleString()}
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between mt-3">
-                            <div className="flex items-center border border-stone-200 rounded flex-shrink-0">
+                          <div className="mt-2.5 flex items-center justify-between">
+                            <div className="inline-flex items-center overflow-hidden rounded-lg border border-stone-200 bg-white">
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(actualProductId, qty, -1, stockLimit)}
-                                disabled={qty <= 1}
-                                className="px-2.5 py-0.5 text-stone-500 hover:bg-stone-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                                disabled={qty <= 1 || isBusy}
+                                aria-label="Decrease quantity"
+                                className="px-2.5 py-1 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30"
                               >
-                                -
+                                &minus;
                               </button>
-                              <span className="px-3 py-0.5 text-xs font-medium text-stone-700 border-l border-r border-stone-200">
+                              <span className="border-x border-stone-200 px-3 py-1 text-xs font-semibold text-stone-900">
                                 {qty}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(actualProductId, qty, 1, stockLimit)}
-                                className="px-2.5 py-0.5 text-stone-500 hover:bg-stone-100 transition-colors"
+                                disabled={atStockCap || isBusy}
+                                aria-label="Increase quantity"
+                                className="px-2.5 py-1 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30"
                               >
                                 +
                               </button>
@@ -286,7 +560,8 @@ const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
                             <button
                               type="button"
                               onClick={() => removeItem(actualProductId)}
-                              className="text-xs text-red-400 hover:text-red-600 underline underline-offset-2 transition-colors"
+                              disabled={isBusy}
+                              className="text-[11px] font-medium text-stone-400 underline underline-offset-2 transition-colors hover:text-red-600 disabled:opacity-40"
                             >
                               Remove
                             </button>
@@ -299,28 +574,31 @@ const updateQuantity = async (productId, currentQty, delta, stockLimit) => {
               )}
             </div>
 
-            {/* Pinned Bottom Checkout Footer */}
-            <div className="shrink-0 px-5 py-4 sm:p-6 border-t border-stone-100 bg-stone-50/80">
-              <div className="flex justify-between mb-2">
-                <span className="text-stone-500 text-sm font-medium">Subtotal</span>
-                <span className="text-[#162032] font-serif font-semibold">
-                  PKR {cartTotals.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {/* Pinned Checkout Footer */}
+            <div className="shrink-0 border-t border-stone-200/80 bg-[#FAF9F6] px-5 py-4 sm:p-6">
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Subtotal
+                </span>
+                <span className="font-serif text-lg font-bold text-stone-900">
+                  PKR {cartTotals.subtotal.toLocaleString()}
                 </span>
               </div>
-              <p className="text-xs text-stone-400 mb-4 text-center">
-                Shipping and taxes calculated at checkout.
+              <p className="mb-4 text-[11px] text-stone-500">
+                Nationwide Cash on Delivery &bull; Shipping calculated at checkout
               </p>
 
-              <a
-                href="/checkout"
-                className={`block text-center w-full py-3.5 sm:py-4 text-white font-bold uppercase tracking-wider text-sm rounded-lg transition-colors ${
+              <Link
+                to="/checkout"
+                onClick={() => setIsCartOpen(false)}
+                className={`block w-full rounded-xl py-3.5 text-center text-xs font-bold uppercase tracking-[0.16em] text-white shadow-sm transition-all duration-200 ${
                   productsList.length > 0
-                    ? 'bg-[#162032] hover:bg-[#0f172a] active:scale-[0.98]'
-                    : 'bg-stone-300 pointer-events-none'
+                    ? 'bg-stone-900 hover:bg-[#C49B66] active:scale-[0.99]'
+                    : 'pointer-events-none bg-stone-300'
                 }`}
               >
-                Checkout
-              </a>
+                Proceed to Checkout
+              </Link>
             </div>
           </aside>
         </>,
