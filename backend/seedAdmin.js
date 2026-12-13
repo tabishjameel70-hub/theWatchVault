@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const Admin = require('./src/models/Admin')
 require('dotenv').config();
 const seedAdmin = async () => {
